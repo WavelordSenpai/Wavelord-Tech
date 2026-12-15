@@ -1,8 +1,8 @@
-# WaveLord PC Health
+# Wavelord Tech
 
 Tap. Fix. Done.
 
-Beginner / Intermediate / Advanced PC Health for Windows.
+Wavelord Tech — PC Health, Tools, and AI Help in one place.
 Wave Buddy guides you step by step. No ending screen — you can always return.
 
 ## Stack
@@ -13,6 +13,10 @@ npm install
 npm run dev
 
 Open: http://localhost:5173/
+
+## Live Site
+Netlify Site Name: wavelord-tech
+Live URL: https://wavelord-tech.netlify.app
 
 ## Structure
 - `client/` = All UI
