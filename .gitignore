@@ -1,0 +1,9 @@
+node_modules/
+dist/
+www/
+.env
+.DS_Store
+*.log
+prototype 1.html
+client/client.ts
+sever/
