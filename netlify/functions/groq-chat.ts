@@ -1,39 +1,134 @@
-import type { Handler } from "@netlify/functions";
+type NetlifyEvent = {
+  body?: string | null;
+};
 
-export const handler: Handler = async (event) => {
+type NetlifyResult = {
+  statusCode: number;
+  headers?: Record<string, string>;
+  body: string;
+};
+
+const OFFLINE_KB: { keys: string[]; reply: string }[] = [
+  {
+    keys: ["slow", "lag", "freeze", "frozen", "hang"],
+    reply:
+      "Slow or lagging device? 1) Save work & restart cleanly. 2) Open Task Manager (Ctrl+Shift+Esc) and sort by CPU & Memory to close runaway browser tabs or updaters. 3) Keep at least 15% of your drive free and disable heavy Startup apps.",
+  },
+  {
+    keys: ["battery", "drain", "charge", "charging", "power"],
+    reply:
+      "Battery draining fast? 1) Lower screen brightness to 50-60%. 2) Check Battery Usage in Settings to restrict background drainers. 3) On Windows laptops, run `powercfg /batteryreport` in Terminal to compare Design vs Full Charge capacity.",
+  },
+  {
+    keys: ["disk", "storage", "full", "space", "ssd", "drive"],
+    reply:
+      "Storage nearly full? 1) Empty Recycle Bin / Photos Trash (deleted files stay 30 days!). 2) Clear Downloads and Windows Temporary files (Settings > System > Storage). 3) On phones, clear cache on TikTok/Instagram/YouTube — never 'Clear Data' on banking apps.",
+  },
+  {
+    keys: ["wifi", "wi-fi", "internet", "network", "dns", "router"],
+    reply:
+      "Wi-Fi or internet down? 1) Test if other devices on the same Wi-Fi work. 2) Unplug BOTH modem and router for 30s (plug modem first, wait 2 min, then router). 3) On Windows, run `ipconfig /flushdns` and disable any stuck VPN.",
+  },
+  {
+    keys: ["overheat", "hot", "heat", "fan", "loud", "thermal"],
+    reply:
+      "Device overheating or loud fans? 1) Move laptops off beds/blankets onto a hard desk. 2) Clear dust from vents with short bursts of canned air (not a vacuum). 3) Unplug hot phones, remove thick cases, and cool in shade — NEVER use a fridge/freezer.",
+  },
+  {
+    keys: ["virus", "malware", "hack", "popup", "pop-up", "scam", "adware"],
+    reply:
+      "Seeing scary virus pop-ups? 1) NEVER call support numbers in browser pop-ups — close the browser via Task Manager (Ctrl+Shift+Esc) and don't restore tabs. 2) Remove unknown browser extensions & site notification permissions. 3) Run a Microsoft Defender Offline scan.",
+  },
+  {
+    keys: ["sound", "audio", "speaker", "mic", "microphone", "volume"],
+    reply:
+      "No sound or mic? 1) Click the taskbar speaker icon > select your real Speakers/Headset (not an HDMI monitor!). 2) Check Settings > Privacy > Microphone access is ON. 3) On Windows run `Restart-Service audiosrv` or on Mac `sudo killall coreaudiod`.",
+  },
+  {
+    keys: ["screen", "black", "display", "monitor", "flicker", "signal"],
+    reply:
+      "Black screen or monitor flicker? 1) On Windows, press Win + Ctrl + Shift + B to reset the display driver safely. 2) Check HDMI/DisplayPort cables are in the GPU ports (lower horizontal ports on desktops). 3) On iPhone/Android, hold Force Restart buttons for 10-15s.",
+  },
+  {
+    keys: ["bluetooth", "earbud", "airpod", "headphone"],
+    reply:
+      "Bluetooth trouble? 1) Forget/unpair the device on your phone or PC, put earbuds back in the case for 15s, and pair fresh. 2) Keep Bluetooth mouse dongles away from USB 3.0 drives. 3) On desktop PCs, attach the rear Wi-Fi/BT antennas.",
+  },
+  {
+    keys: ["printer", "print", "spooler", "offline"],
+    reply:
+      "Printer showing Offline? 1) Verify the printer is on the exact same Wi-Fi (not Guest Wi-Fi). 2) Power-cycle the printer for 20s. 3) Cancel stuck jobs and restart the Windows Print Spooler (`net stop spooler && net start spooler`).",
+  },
+];
+
+export function getOfflineTechReply(rawMessage: string): string {
+  const q = rawMessage.toLowerCase();
+  const match = OFFLINE_KB.find((entry) => entry.keys.some((k) => q.includes(k)));
+  if (match) return match.reply;
+  return "Tell me your device and symptom (for example: 'Windows PC slow', 'iPhone storage full', 'WiFi no internet', 'laptop overheating', 'no sound', or 'printer offline') and I'll give you step-by-step fixes!";
+}
+
+export const handler = async (event: NetlifyEvent): Promise<NetlifyResult> => {
   try {
     const body = JSON.parse(event.body || "{}");
-    const message = String(body.message || "").toLowerCase();
-    if (!message) return { statusCode: 400, body: JSON.stringify({ error: "No message" }) };
+    const rawMessage = String(body.message || "").trim();
+    const level = String(body.level || "beginner");
+    if (!rawMessage) {
+      return {
+        statusCode: 400,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Please type a question first." }),
+      };
+    }
 
-    // If GROQ_API_KEY is set in Netlify, it will use Groq. If not, fallback to offline replies.
     const apiKey = process.env.GROQ_API_KEY;
 
     if (apiKey) {
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "llama-3.1-8b-instant",
-          messages: [
-            { role: "system", content: "You are WaveBuddy, a beginner-friendly PC health helper for Wavelord Tech. Keep answers short, simple, step-by-step." },
-            { role: "user", content: body.message },
-          ],
-          max_tokens: 300,
-        }),
-      });
-      const data: any = await res.json();
-      const reply = data?.choices?.[0]?.message?.content || "No reply from Groq.";
-      return { statusCode: 200, body: JSON.stringify({ reply }) };
+      try {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "llama-3.1-8b-instant",
+            messages: [
+              {
+                role: "system",
+                content: `You are WaveBuddy, the Wavelord Tech support assistant. Adapt to the user's skill level (${level}): beginner = plain language step-by-step with safety warnings, intermediate = concise steps, expert = terminal commands & diagnostics. Keep answers practical and under 180 words.`,
+              },
+              { role: "user", content: rawMessage },
+            ],
+            max_tokens: 320,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+          const reply = data?.choices?.[0]?.message?.content?.trim();
+          if (reply) {
+            return {
+              statusCode: 200,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reply, source: "groq" }),
+            };
+          }
+        }
+      } catch {
+        // Fall through cleanly to offline knowledge base
+      }
     }
 
-    // Offline fallback
-    if (message.includes("slow")) return { statusCode: 200, body: JSON.stringify({ reply: "If it's slow: close extra tabs, check Task Manager > Startup, and free up disk space." }) };
-    if (message.includes("battery")) return { statusCode: 200, body: JSON.stringify({ reply: "Battery draining? Lower brightness, turn on Battery Saver, check Battery usage." }) };
-    if (message.includes("disk")) return { statusCode: 200, body: JSON.stringify({ reply: "Disk full? Empty Recycle Bin, clear Downloads, check Settings > System > Storage." }) };
-    if (message.includes("wifi")) return { statusCode: 200, body: JSON.stringify({ reply: "WiFi issue? Toggle WiFi off/on, restart router, run Network Troubleshooter." }) };
-    return { statusCode: 200, body: JSON.stringify({ reply: "Got it. Try: 'my PC is slow' or 'battery draining'. I help with CPU, RAM, disk, battery, WiFi." }) };
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reply: getOfflineTechReply(rawMessage), source: "offline" }),
+    };
   } catch {
-    return { statusCode: 500, body: JSON.stringify({ error: "Groq chat failed" }) };
+    return {
+      statusCode: 500,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ error: "AI Helper failed to process your request." }),
+    };
   }
 };

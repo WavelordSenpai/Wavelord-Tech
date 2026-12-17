@@ -17,5 +17,5 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["client", "server", "shared"]
+  "include": ["client", "server", "shared", "server.ts", "netlify"]
 }
