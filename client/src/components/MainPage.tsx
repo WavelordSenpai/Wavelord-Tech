@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { Level } from "../../../shared/types";
 import Toolbar from "./Toolbar";
-import LayersPanel from "./LayersPanel";
+import LayersPanel, { type Layer } from "./LayersPanel";
 import ExportBar from "./ExportBar";
 
 const STEPS = [
@@ -14,18 +15,29 @@ const STEPS = [
   { title: "8. Final Report", desc: "Write Before / What you did / After. Print / Save Report." }
 ];
 
+type Tool = "select" | "text" | "draw" | "eraser";
+
 export default function MainPage({ level, setLevel, onBack, onTogether }: { level: Level; setLevel: (l: Level) => void; onBack: () => void; onTogether: () => void }) {
+  const [tool, setTool] = useState<Tool>("select");
+  const [color, setColor] = useState("#00F0FF");
+  const [layers, setLayers] = useState<Layer[]>([
+    { id: "1", name: "Layer 1", visible: true },
+  ]);
+
   return (
     <div style={{ padding: 20, paddingBottom: 130, maxWidth: 640, margin: "0 auto" }}>
       <button onClick={onBack} style={{ minHeight: 44, padding: "0 12px" }}>← Landing</button>
       <h2 style={{ fontSize: 28 }}>PC Health — <span className="cyber-text">Fix It</span></h2>
       <div style={{ display: "flex", gap: 8 }}>
-        {(["beginner", "intermediate", "advanced"] as Level[]).map((l) => (
+        {(["beginner", "intermediate", "expert"] as Level[]).map((l) => (
           <button key={l} onClick={() => setLevel(l)} style={{ flex: 1, minHeight: 44, textTransform: "capitalize", background: l === level ? "#00F0FF" : "rgba(0,240,255,0.1)", color: l === level ? "#050510" : "#E8F6FF" }}>{l}</button>
         ))}
       </div>
       <p style={{ opacity: 0.7, fontSize: 13 }}>Level: {level} — {level === "beginner" ? "Full step-by-step" : level === "intermediate" ? "Short steps" : "Action only"}</p>
-      <LayersPanel />
+
+      <Toolbar tool={tool} setTool={setTool} color={color} setColor={setColor} />
+      <LayersPanel layers={layers} setLayers={setLayers} />
+
       {STEPS.map((s) => (
         <div key={s.title} className="card" style={{ marginTop: 12 }}>
           <strong>{s.title}</strong>
@@ -34,7 +46,6 @@ export default function MainPage({ level, setLevel, onBack, onTogether }: { leve
       ))}
       <ExportBar />
       <button onClick={onTogether} style={{ width: "100%", minHeight: 52, marginTop: 12 }} className="primary">Open Together Room →</button>
-      <Toolbar onBack={onBack} onTogether={onTogether} />
     </div>
   );
 }
