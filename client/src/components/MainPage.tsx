@@ -56,6 +56,7 @@ export default function MainPage({
   });
 
   const [showSketchpad, setShowSketchpad] = useState(false);
+  const [stampText, setStampText] = useState("Check Fan / Temp");
   const [stamps, setStamps] = useState<TextStamp[]>([]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
@@ -108,15 +109,15 @@ export default function MainPage({
     const pt = getCanvasPoint(e);
 
     if (tool === "text") {
-      const label = window.prompt("Enter diagnostic callout label:", "Check Fan / Temp");
-      if (label && label.trim() && activeLayer) {
+      const label = stampText.trim() || "Diagnostic Note";
+      if (activeLayer) {
         setStamps((prev) => [
           ...prev,
           {
             id: Math.random().toString(36).slice(2, 8),
             x: (pt.x / canvas.width) * 100,
             y: (pt.y / canvas.height) * 100,
-            text: label.trim().slice(0, 40),
+            text: label.slice(0, 40),
             color,
             layerId: activeLayer.id,
           },
@@ -299,6 +300,23 @@ export default function MainPage({
         </div>
 
         <Toolbar tool={tool} setTool={setTool} color={color} setColor={setColor} />
+
+        {showSketchpad && tool === "text" && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <label htmlFor="wb-stamp-input" style={{ fontSize: 12.5, fontWeight: 700, color: "#00F0FF", whiteSpace: "nowrap" }}>
+              Text Stamp:
+            </label>
+            <input
+              id="wb-stamp-input"
+              type="text"
+              value={stampText}
+              maxLength={40}
+              onChange={(e) => setStampText(e.target.value)}
+              placeholder="Type label, then tap board to place..."
+              style={{ flex: "1 1 200px", minHeight: 38, fontSize: 13 }}
+            />
+          </div>
+        )}
 
         {showSketchpad && (
           <div style={{ display: "grid", gap: 10 }}>

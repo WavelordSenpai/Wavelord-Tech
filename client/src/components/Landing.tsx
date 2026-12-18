@@ -1,15 +1,24 @@
+import type { Device3DId } from "../data/devices3d";
+import WaveLogo from "./WaveLogo";
+
 export default function Landing({
   onStart,
   onOpenLibrary,
   onTogether,
+  onOpenLaptopBuyer,
+  onEnterVR,
+  onOpen3DDevice,
 }: {
   onStart: () => void;
   onOpenLibrary?: () => void;
   onTogether?: () => void;
+  onOpenLaptopBuyer?: () => void;
+  onEnterVR?: () => void;
+  onOpen3DDevice?: (id: Device3DId) => void;
 }) {
   const stats = [
     { value: "36+", label: "Step-by-Step Guides" },
-    { value: "5", label: "Device Ecosystems" },
+    { value: "7", label: "Interactive 3D Devices" },
     { value: "3", label: "Skill Modes (Beg → Exp)" },
     { value: "100%", label: "Free & Offline-Ready" },
   ];
@@ -91,40 +100,14 @@ export default function Landing({
           gap: 14,
         }}
       >
-        {/* Clean inline SVG Royal Cyber Crest Logo (never breaks) */}
+        {/* Unified Glowing Wave-W Hero Crest */}
         <div
           style={{
-            width: 96,
-            height: 96,
             borderRadius: 24,
-            display: "grid",
-            placeItems: "center",
-            background: "linear-gradient(145deg, #0A0A24, #140D33)",
-            border: "1px solid rgba(0,240,255,0.5)",
-            boxShadow: "0 0 36px rgba(0,240,255,0.35), 0 0 24px rgba(123,44,255,0.3)",
+            filter: "drop-shadow(0 0 26px rgba(0,240,255,0.34)) drop-shadow(0 0 18px rgba(123,44,255,0.28))",
           }}
         >
-          <svg width="58" height="58" viewBox="0 0 64 64" fill="none" aria-label="Wavelord Tech Emblem">
-            <path
-              d="M14 24L23 13L32 22L41 13L50 24"
-              stroke="#D4AF37"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M10 38C17 27 24 27 32 38C40 49 47 49 54 35"
-              stroke="#00F0FF"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M14 48C21 41 27 41 34 48C41 55 47 54 52 46"
-              stroke="#7B2CFF"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-            />
-          </svg>
+          <WaveLogo size={96} />
         </div>
 
         <span className="badge badge-gold">Royal Cyber Tech Support</span>
@@ -171,7 +154,72 @@ export default function Landing({
               🤝 Together Room
             </button>
           )}
+          {onEnterVR && (
+            <button
+              type="button"
+              className="primary"
+              onClick={onEnterVR}
+              style={{
+                minHeight: 52,
+                padding: "0 24px",
+                fontSize: 15,
+                background: "linear-gradient(135deg, #00F0FF, #7B2CFF)",
+                color: "#FFFFFF",
+              }}
+            >
+              🥽 Enter VR Room
+            </button>
+          )}
+          {onOpenLaptopBuyer && (
+            <button
+              type="button"
+              className="gold"
+              onClick={onOpenLaptopBuyer}
+              style={{ minHeight: 52, padding: "0 22px", fontSize: 15 }}
+            >
+              🛡️ Laptop Buyer Guide
+            </button>
+          )}
         </div>
+
+        {onOpen3DDevice && (
+          <div style={{ display: "grid", gap: 6, marginTop: 4 }}>
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 700,
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                color: "var(--muted)",
+              }}
+            >
+              Inspect Hardware Inside-Out in 3D
+            </span>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
+              {(
+                [
+                  ["laptop", "💻 3D Laptop"],
+                  ["cpu", "🧠 3D CPU"],
+                  ["keyboard", "⌨️ 3D Keyboard"],
+                  ["mouse", "🖱️ 3D Mouse"],
+                  ["monitor", "🖥️ 3D Monitor"],
+                  ["headphones", "🎧 3D Headphones"],
+                  ["speakers", "🔊 3D Speakers"],
+                ] as [Device3DId, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="ghost"
+                  onClick={() => onOpen3DDevice(id)}
+                  style={{ minHeight: 36, padding: "4px 11px", fontSize: 12 }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Stats Strip */}

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Level } from "../../../shared/types";
 import { askAI } from "../lib/api";
+import WaveLogo from "./WaveLogo";
 
 const OFFLINE_REPLIES: { keys: string[]; reply: string }[] = [
   {
@@ -65,7 +66,13 @@ export function matchWaveBuddyOffline(text: string): string {
     : "Got it! Try keywords like 'slow', 'battery', 'disk', 'wifi', 'overheating', 'virus', 'sound', or 'black screen' — or open our Fix Library for 36+ step-by-step guides.";
 }
 
-export default function WaveBuddy({ level = "beginner" }: { level?: Level }) {
+export default function WaveBuddy({
+  level = "beginner",
+  is3DView = false,
+}: {
+  level?: Level;
+  is3DView?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -75,6 +82,12 @@ export default function WaveBuddy({ level = "beginner" }: { level?: Level }) {
       text: "Hi! I'm WaveBuddy 🌊 Works offline & online. Tap a topic or ask about slow PC, battery, disk, WiFi, overheating, virus, sound, or screen!",
     },
   ]);
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener("wavelord:open-wavebuddy", onOpen);
+    return () => window.removeEventListener("wavelord:open-wavebuddy", onOpen);
+  }, []);
 
   const send = async (overrideText?: string) => {
     const raw = (overrideText ?? input).trim();
@@ -102,7 +115,10 @@ export default function WaveBuddy({ level = "beginner" }: { level?: Level }) {
     }
   };
 
-  // 56px circle bottom-right above Netlify badge, never covering page CTAs
+  const fabBottom = is3DView ? 132 : 68;
+  const fabRight = is3DView ? 12 : 16;
+  const fabZ = is3DView ? 40 : 60;
+
   if (!open) {
     return (
       <button
@@ -113,21 +129,20 @@ export default function WaveBuddy({ level = "beginner" }: { level?: Level }) {
         title="WaveBuddy Tech Support"
         style={{
           position: "fixed",
-          right: 16,
-          bottom: 68,
-          zIndex: 60,
+          right: fabRight,
+          bottom: fabBottom,
+          zIndex: fabZ,
           width: 56,
           height: 56,
           minHeight: 56,
           borderRadius: "50%",
           padding: 0,
+          background: "linear-gradient(145deg, #090C24, #050510)",
+          border: "1.5px solid #00F0FF",
           boxShadow: "0 0 26px rgba(0, 240, 255, 0.58)",
         }}
       >
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M2 15c3-5 6-5 9 0s6 5 11-2" />
-          <path d="M4 9l8-5 8 5" />
-        </svg>
+        <WaveLogo size={32} framed={false} />
       </button>
     );
   }
@@ -137,13 +152,13 @@ export default function WaveBuddy({ level = "beginner" }: { level?: Level }) {
       className="card no-print"
       style={{
         position: "fixed",
-        right: 16,
-        bottom: 68,
+        right: fabRight,
+        bottom: fabBottom,
         width: "min(390px, calc(100vw - 32px))",
-        maxHeight: "calc(100vh - 100px)",
+        maxHeight: "calc(100vh - 150px)",
         display: "flex",
         flexDirection: "column",
-        zIndex: 60,
+        zIndex: 75,
         border: "1px solid #00F0FF",
         boxShadow: "0 14px 44px rgba(0, 0, 0, 0.82), 0 0 28px rgba(0, 240, 255, 0.35)",
       }}
