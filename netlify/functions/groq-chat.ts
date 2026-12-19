@@ -1,4 +1,5 @@
 type NetlifyEvent = {
+  httpMethod?: string;
   body?: string | null;
 };
 
@@ -6,6 +7,13 @@ type NetlifyResult = {
   statusCode: number;
   headers?: Record<string, string>;
   body: string;
+};
+
+const CORS_HEADERS: Record<string, string> = {
+  "Content-Type": "application/json",
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
 const OFFLINE_KB: { keys: string[]; reply: string }[] = [
@@ -69,14 +77,42 @@ export function getOfflineTechReply(rawMessage: string): string {
 }
 
 export const handler = async (event: NetlifyEvent): Promise<NetlifyResult> => {
+  if (event.httpMethod === "OPTIONS") {
+    return {
+      statusCode: 204,
+      headers: CORS_HEADERS,
+      body: "",
+    };
+  }
+
   try {
     const body = JSON.parse(event.body || "{}");
-    const rawMessage = String(body.message || "").trim();
+    const rawMessage = String(body.message || body.query || "").trim();
     const level = String(body.level || "beginner");
+    const mode = String(body.mode || "tech");
+    const rawHistory = Array.isArray(body.messages) ? body.messages : [];
+    const safeHistory = rawHistory
+      .filter(
+        (item: unknown): item is { role: "user" | "assistant"; content: string } =>
+          Boolean(
+            item &&
+              typeof item === "object" &&
+              ((item as { role?: unknown }).role === "user" ||
+                (item as { role?: unknown }).role === "assistant") &&
+              typeof (item as { content?: unknown }).content === "string" &&
+              (item as { content: string }).content.trim().length > 0
+          )
+      )
+      .slice(-12)
+      .map((item: { role: "user" | "assistant"; content: string }) => ({
+        role: item.role,
+        content: item.content.trim(),
+      }));
+
     if (!rawMessage) {
       return {
         statusCode: 400,
-        headers: { "Content-Type": "application/json" },
+        headers: CORS_HEADERS,
         body: JSON.stringify({ error: "Please type a question first." }),
       };
     }
@@ -85,6 +121,22 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResult> => {
 
     if (apiKey) {
       try {
+        const systemPrompt =
+          mode === "general"
+            ? "You are WaveBuddy, the floating Wavelord Tech assistant. Answer any general or tech question clearly, concisely, and accurately in under 180 words. Never invent prices, specs, or facts you do not know."
+            : `You are WaveBuddy, the Wavelord Tech support assistant. Adapt to the user's skill level (${level}): beginner = plain language step-by-step with safety warnings, intermediate = concise steps, expert = terminal commands & diagnostics. Keep answers practical and under 180 words.`;
+
+        const hasCurrentTurn =
+          safeHistory.length > 0 &&
+          safeHistory[safeHistory.length - 1].role === "user" &&
+          safeHistory[safeHistory.length - 1].content === rawMessage;
+
+        const apiMessages = [
+          { role: "system" as const, content: systemPrompt },
+          ...safeHistory,
+          ...(hasCurrentTurn ? [] : [{ role: "user" as const, content: rawMessage }]),
+        ];
+
         const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: {
@@ -93,13 +145,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResult> => {
           },
           body: JSON.stringify({
             model: "llama-3.1-8b-instant",
-            messages: [
-              {
-                role: "system",
-                content: `You are WaveBuddy, the Wavelord Tech support assistant. Adapt to the user's skill level (${level}): beginner = plain language step-by-step with safety warnings, intermediate = concise steps, expert = terminal commands & diagnostics. Keep answers practical and under 180 words.`,
-              },
-              { role: "user", content: rawMessage },
-            ],
+            messages: apiMessages,
             max_tokens: 320,
           }),
         });
@@ -109,7 +155,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResult> => {
           if (reply) {
             return {
               statusCode: 200,
-              headers: { "Content-Type": "application/json" },
+              headers: CORS_HEADERS,
               body: JSON.stringify({ reply, source: "groq" }),
             };
           }
@@ -121,13 +167,13 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResult> => {
 
     return {
       statusCode: 200,
-      headers: { "Content-Type": "application/json" },
+      headers: CORS_HEADERS,
       body: JSON.stringify({ reply: getOfflineTechReply(rawMessage), source: "offline" }),
     };
   } catch {
     return {
       statusCode: 500,
-      headers: { "Content-Type": "application/json" },
+      headers: CORS_HEADERS,
       body: JSON.stringify({ error: "AI Helper failed to process your request." }),
     };
   }

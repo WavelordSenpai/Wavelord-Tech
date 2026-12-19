@@ -8,6 +8,9 @@ export default function Landing({
   onOpenLaptopBuyer,
   onEnterVR,
   onOpen3DDevice,
+  onOpenAchievements,
+  onOpenScamDetector,
+  onOpenPhotoCheck,
 }: {
   onStart: () => void;
   onOpenLibrary?: () => void;
@@ -15,10 +18,13 @@ export default function Landing({
   onOpenLaptopBuyer?: () => void;
   onEnterVR?: () => void;
   onOpen3DDevice?: (id: Device3DId) => void;
+  onOpenAchievements?: () => void;
+  onOpenScamDetector?: () => void;
+  onOpenPhotoCheck?: () => void;
 }) {
   const stats = [
     { value: "36+", label: "Step-by-Step Guides" },
-    { value: "7", label: "Interactive 3D Devices" },
+    { value: "17", label: "Interactive 3D Devices" },
     { value: "3", label: "Skill Modes (Beg → Exp)" },
     { value: "100%", label: "Free & Offline-Ready" },
   ];
@@ -180,6 +186,36 @@ export default function Landing({
               🛡️ Laptop Buyer Guide
             </button>
           )}
+          {onOpenPhotoCheck && (
+            <button
+              type="button"
+              className="primary"
+              onClick={onOpenPhotoCheck}
+              style={{ minHeight: 52, padding: "0 22px", fontSize: 15 }}
+            >
+              📸 Ask Buddy by Photo
+            </button>
+          )}
+          {onOpenScamDetector && (
+            <button
+              type="button"
+              className="purple"
+              onClick={onOpenScamDetector}
+              style={{ minHeight: 52, padding: "0 22px", fontSize: 15 }}
+            >
+              🚨 Scam Detector
+            </button>
+          )}
+          {onOpenAchievements && (
+            <button
+              type="button"
+              className="ghost"
+              onClick={onOpenAchievements}
+              style={{ minHeight: 52, padding: "0 22px", fontSize: 15 }}
+            >
+              🏆 My XP & Badges
+            </button>
+          )}
         </div>
 
         {onOpen3DDevice && (
@@ -198,13 +234,23 @@ export default function Landing({
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
               {(
                 [
-                  ["laptop", "💻 3D Laptop"],
-                  ["cpu", "🧠 3D CPU"],
-                  ["keyboard", "⌨️ 3D Keyboard"],
-                  ["mouse", "🖱️ 3D Mouse"],
-                  ["monitor", "🖥️ 3D Monitor"],
-                  ["headphones", "🎧 3D Headphones"],
-                  ["speakers", "🔊 3D Speakers"],
+                  ["laptop", "💻 Laptop"],
+                  ["cpu", "🧠 CPU"],
+                  ["keyboard", "⌨️ Keyboard"],
+                  ["mouse", "🖱️ Mouse"],
+                  ["monitor", "🖥️ Monitor"],
+                  ["headphones", "🎧 Headphones"],
+                  ["speakers", "🔊 Speakers"],
+                  ["phone", "📱 Phone"],
+                  ["chair", "🪑 Chair"],
+                  ["vrheadset", "🥽 VR Headset"],
+                  ["tablet", "📲 Tablet"],
+                  ["smartwatch", "⌚ Watch"],
+                  ["router", "📶 Router"],
+                  ["ps5", "🎮 PS5"],
+                  ["drone", "🚁 Drone"],
+                  ["printer", "🖨️ Printer"],
+                  ["tv", "📺 Smart TV"],
                 ] as [Device3DId, string][]
               ).map(([id, label]) => (
                 <button

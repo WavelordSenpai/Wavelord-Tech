@@ -6,6 +6,9 @@ import TogetherPage from "./components/TogetherPage";
 import LaptopBuyerPage from "./components/LaptopBuyerPage";
 import WaveBuddy from "./components/WaveBuddy";
 import WaveLogo from "./components/WaveLogo";
+import { AchievementsPage } from "./components/AchievementsPage";
+import { PhotoCheckModal } from "./components/PhotoCheckModal";
+import { ScamDetector } from "./components/ScamDetector";
 import { DEVICES_3D, DEVICE_ORDER, type Device3DId } from "./data/devices3d";
 import type { Level } from "../../shared/types";
 
@@ -18,6 +21,8 @@ type View =
   | "library"
   | "together"
   | "laptop-buyer"
+  | "achievements"
+  | "scam-detector"
   | "vr-room"
   | "3d-laptop"
   | "3d-cpu"
@@ -25,26 +30,37 @@ type View =
   | "3d-keyboard"
   | "3d-monitor"
   | "3d-headphones"
-  | "3d-speakers";
+  | "3d-speakers"
+  | "3d-phone"
+  | "3d-chair"
+  | "3d-vrheadset"
+  | "3d-tablet"
+  | "3d-smartwatch"
+  | "3d-router"
+  | "3d-ps5"
+  | "3d-drone"
+  | "3d-printer"
+  | "3d-tv";
 
 function resolveInitialView(): View {
   const params = new URLSearchParams(window.location.search);
   if (params.get("room")) return "together";
   const path = window.location.pathname.replace(/\/+$/, "");
   if (path === "/laptop-buyer") return "laptop-buyer";
+  if (path === "/achievements") return "achievements";
+  if (path === "/scam-detector") return "scam-detector";
   if (path === "/vr-room") return "vr-room";
-  if (path === "/3d-laptop") return "3d-laptop";
-  if (path === "/3d-cpu") return "3d-cpu";
-  if (path === "/3d-mouse") return "3d-mouse";
-  if (path === "/3d-keyboard") return "3d-keyboard";
-  if (path === "/3d-monitor") return "3d-monitor";
-  if (path === "/3d-headphones") return "3d-headphones";
-  if (path === "/3d-speakers") return "3d-speakers";
+  if (path.startsWith("/3d-")) {
+    const id = path.slice(4) as Device3DId;
+    if (DEVICE_ORDER.includes(id)) return `3d-${id}` as View;
+  }
   return "landing";
 }
 
 function viewToPath(view: View): string {
   if (view === "laptop-buyer") return "/laptop-buyer";
+  if (view === "achievements") return "/achievements";
+  if (view === "scam-detector") return "/scam-detector";
   if (view === "vr-room") return "/vr-room";
   if (view.startsWith("3d-")) return `/${view}`;
   return "/";
@@ -57,9 +73,41 @@ function deviceToView(id: Device3DId): View {
 export default function App() {
   const [view, setView] = useState<View>(resolveInitialView);
   const [level, setLevel] = useState<Level>("beginner");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [photoCheckOpen, setPhotoCheckOpen] = useState(false);
+  const [xpToasts, setXpToasts] = useState<{ id: number; text: string }[]>([]);
+  const [buddyVisible, setBuddyVisible] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("wavelordtech_buddy_state") !== "hidden";
+    } catch {
+      return true;
+    }
+  });
   const [isMobileScreen, setIsMobileScreen] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 640 : false,
   );
+
+  const pushToast = (text: string) => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setXpToasts((prev) => [...prev.slice(-3), { id, text }]);
+    window.setTimeout(() => {
+      setXpToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
+  };
+
+  useEffect(() => {
+    const onToast = (e: Event) => {
+      const msg = (e as CustomEvent<string>).detail;
+      if (msg) pushToast(msg);
+    };
+    const onOpenPhoto = () => setPhotoCheckOpen(true);
+    window.addEventListener("wavelord:xp-toast", onToast);
+    window.addEventListener("wavelord:open-photo-check", onOpenPhoto);
+    return () => {
+      window.removeEventListener("wavelord:xp-toast", onToast);
+      window.removeEventListener("wavelord:open-photo-check", onOpenPhoto);
+    };
+  }, []);
 
   const is3DView = view === "vr-room" || view.startsWith("3d-");
   const activeDeviceId: Device3DId | null = view.startsWith("3d-")
@@ -90,10 +138,15 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [view]);
 
+  useEffect(() => {
+    window.skipSplash = () => navigate("main");
+  });
+
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <>
+      <div className="app-shell" style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       {/* Sticky Top Navigation */}
-      <header className="app-header no-print">
+      <header id="topbar" className="app-header no-print">
         <div
           style={{
             maxWidth: 960,
@@ -109,13 +162,14 @@ export default function App() {
           {/* Brand Logo */}
           <button
             type="button"
-            className="ghost"
+            className="ghost brand"
             onClick={() => navigate("landing")}
             style={{
               padding: "3px 8px 3px 4px",
               minHeight: 40,
               borderColor: "transparent",
               background: "transparent",
+              justifyContent: "flex-start",
             }}
           >
             <WaveLogo size={28} />
@@ -124,13 +178,26 @@ export default function App() {
             </span>
           </button>
 
-          {/* Navigation Tabs */}
-          <nav aria-label="Primary navigation" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          {/* Navigation Tabs — Single horizontal scroll row on mobile (no multi-line wrap) */}
+          <nav
+            aria-label="Primary navigation"
+            className="nav-scroll-row"
+            style={{
+              display: "flex",
+              gap: 6,
+              flexWrap: isMobileScreen ? "nowrap" : "wrap",
+              alignItems: "center",
+              overflowX: isMobileScreen ? "auto" : undefined,
+              WebkitOverflowScrolling: "touch",
+              width: isMobileScreen ? "100%" : undefined,
+              paddingBottom: isMobileScreen ? 2 : 0,
+            }}
+          >
             <button
               type="button"
               onClick={() => navigate("landing")}
               className={view === "landing" ? "primary" : "ghost"}
-              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13 }}
+              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
             >
               Home
             </button>
@@ -138,7 +205,7 @@ export default function App() {
               type="button"
               onClick={() => navigate("main")}
               className={view === "main" ? "primary" : "ghost"}
-              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13 }}
+              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
             >
               PC Health
             </button>
@@ -146,7 +213,7 @@ export default function App() {
               type="button"
               onClick={() => navigate("library")}
               className={view === "library" ? "primary" : "ghost"}
-              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13 }}
+              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
             >
               Fix Library
             </button>
@@ -154,7 +221,7 @@ export default function App() {
               type="button"
               onClick={() => navigate("together")}
               className={view === "together" ? "purple" : "ghost"}
-              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13 }}
+              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
             >
               Together
             </button>
@@ -162,7 +229,7 @@ export default function App() {
               type="button"
               onClick={() => navigate("laptop-buyer")}
               className={view === "laptop-buyer" ? "gold" : "ghost"}
-              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13 }}
+              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
             >
               Laptop Buyer
             </button>
@@ -170,14 +237,30 @@ export default function App() {
               type="button"
               onClick={() => navigate("vr-room")}
               className={is3DView ? "gold" : "ghost"}
-              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13 }}
+              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
             >
               VR Room
             </button>
+            <button
+              type="button"
+              onClick={() => navigate("scam-detector")}
+              className={view === "scam-detector" ? "purple" : "ghost"}
+              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
+            >
+              Scam Detector
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("achievements")}
+              className={view === "achievements" ? "gold" : "ghost"}
+              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
+            >
+              Achievements
+            </button>
           </nav>
 
-          {/* Global Skill Level Pill */}
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          {/* Global Skill Level Pill + Minimize to Bubble */}
+          <div className="hdr-actions" style={{ display: "flex", alignItems: "center", gap: 4 }}>
             {(["beginner", "intermediate", "expert"] as Level[]).map((l) => (
               <button
                 key={l}
@@ -198,6 +281,37 @@ export default function App() {
                 {l === "intermediate" ? "Interm." : l}
               </button>
             ))}
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Open Settings"
+              title="Settings"
+              style={{
+                minHeight: 34,
+                padding: "4px 9px",
+                fontSize: 12,
+                borderRadius: 999,
+              }}
+            >
+              Settings
+            </button>
+            <button
+              type="button"
+              data-act="minimizeToBubble"
+              className="ghost"
+              onClick={() => window.minimizeToBubble?.()}
+              aria-label="Minimize to Wave Buddy bubble"
+              title="Minimize to Wave Buddy"
+              style={{
+                minHeight: 34,
+                padding: "4px 10px",
+                fontSize: 12,
+                borderRadius: 999,
+              }}
+            >
+              —
+            </button>
           </div>
         </div>
 
@@ -247,6 +361,9 @@ export default function App() {
             onOpenLaptopBuyer={() => navigate("laptop-buyer")}
             onEnterVR={() => navigate("vr-room")}
             onOpen3DDevice={(id) => navigate(deviceToView(id))}
+            onOpenAchievements={() => navigate("achievements")}
+            onOpenScamDetector={() => navigate("scam-detector")}
+            onOpenPhotoCheck={() => setPhotoCheckOpen(true)}
           />
         )}
         {view === "main" && (
@@ -275,7 +392,22 @@ export default function App() {
             setLevel={setLevel}
             onBack={() => navigate("landing")}
             onOpen3DLaptop={() => navigate("3d-laptop")}
+            onOpenPhotoCheck={() => setPhotoCheckOpen(true)}
           />
+        )}
+        {view === "achievements" && (
+          <div className="container-page" style={{ paddingTop: 18 }}>
+            <AchievementsPage
+              onOpenPhotoCheck={() => setPhotoCheckOpen(true)}
+              onGoVRRoom={() => navigate("vr-room")}
+              onGoScamDetector={() => navigate("scam-detector")}
+            />
+          </div>
+        )}
+        {view === "scam-detector" && (
+          <div className="container-page" style={{ paddingTop: 18, paddingBottom: 32 }}>
+            <ScamDetector onOpenPhotoCheck={() => setPhotoCheckOpen(true)} />
+          </div>
         )}
 
         {is3DView && (
@@ -297,6 +429,8 @@ export default function App() {
                 onOpenDevice={(id) => navigate(deviceToView(id))}
                 onOpenPCHealth={() => navigate("main")}
                 onOpenLibrary={() => navigate("library")}
+                onOpenPhotoCheck={() => setPhotoCheckOpen(true)}
+                onOpenAchievements={() => navigate("achievements")}
                 onBack={() => navigate("landing")}
               />
             )}
@@ -363,7 +497,126 @@ export default function App() {
         </div>
       </footer>
 
-      <WaveBuddy level={level} is3DView={is3DView} />
-    </div>
+      </div>
+
+      {/* Settings Dialog (Includes "Show Buddy" toggle) */}
+      {settingsOpen && (
+        <div
+          className="no-print buddy-confirm-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Wavelord Tech Settings"
+          onClick={() => setSettingsOpen(false)}
+        >
+          <div className="buddy-confirm-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <WaveLogo size={26} framed={false} round />
+                <strong style={{ color: "#ffffff", fontSize: 17 }}>Settings</strong>
+              </div>
+              <button
+                type="button"
+                className="buddy-icon-btn"
+                onClick={() => setSettingsOpen(false)}
+                aria-label="Close Settings"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 12,
+                padding: "10px 12px",
+                borderRadius: 12,
+                background: "#2a2a33",
+                border: "1px solid #33333c",
+              }}
+            >
+              <div>
+                <strong style={{ color: "#ffffff", fontSize: 14, display: "block" }}>Show Buddy</strong>
+                <span style={{ color: "#B5B5C2", fontSize: 12 }}>
+                  Display the floating W Wave Buddy bubble
+                </span>
+              </div>
+              <button
+                type="button"
+                className={buddyVisible ? "primary" : "ghost"}
+                onClick={() => {
+                  const next = !buddyVisible;
+                  setBuddyVisible(next);
+                  try {
+                    window.localStorage.setItem(
+                      "wavelordtech_buddy_state",
+                      next ? "visible" : "hidden"
+                    );
+                  } catch {
+                    // Ignore storage error
+                  }
+                }}
+                style={{ minHeight: 36, minWidth: 64, fontSize: 12.5, padding: "4px 12px" }}
+              >
+                {buddyVisible ? "ON" : "OFF"}
+              </button>
+            </div>
+
+            <div style={{ fontSize: 12, color: "#8a9ab5" }}>
+              Version 2.4 • by Wavelord
+            </div>
+          </div>
+        </div>
+      )}
+
+      <PhotoCheckModal
+        open={photoCheckOpen}
+        onClose={() => setPhotoCheckOpen(false)}
+        onToast={pushToast}
+      />
+
+      {/* Live XP & Badge Toasts */}
+      {xpToasts.length > 0 && (
+        <div
+          className="no-print"
+          style={{
+            position: "fixed",
+            top: 76,
+            right: 16,
+            zIndex: 90,
+            display: "grid",
+            gap: 8,
+            pointerEvents: "none",
+          }}
+        >
+          {xpToasts.map((t) => (
+            <div
+              key={t.id}
+              style={{
+                padding: "10px 14px",
+                borderRadius: 12,
+                background: "linear-gradient(135deg, rgba(0,240,255,0.22), rgba(123,44,255,0.28))",
+                border: "1px solid #00F0FF",
+                color: "#FFFFFF",
+                fontWeight: 800,
+                fontSize: 13,
+                boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
+              ⚡ {t.text}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <WaveBuddy
+        level={level}
+        is3DView={is3DView}
+        buddyVisible={buddyVisible}
+        onBuddyVisibilityChange={setBuddyVisible}
+      />
+    </>
   );
 }

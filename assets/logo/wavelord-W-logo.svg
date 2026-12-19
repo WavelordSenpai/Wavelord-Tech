@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none" aria-label="Wavelord Tech W Logo">
+  <defs>
+    <linearGradient id="wl-main" x1="120" y1="500" x2="904" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="24%" stop-color="#008BFF"/>
+      <stop offset="50%" stop-color="#8B2CFF"/>
+      <stop offset="76%" stop-color="#D926FF"/>
+      <stop offset="100%" stop-color="#FF1493"/>
+    </linearGradient>
+    <linearGradient id="wl-bevel-l" x1="150" y1="300" x2="430" y2="700" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DF9FF"/>
+      <stop offset="55%" stop-color="#00A8FF"/>
+      <stop offset="100%" stop-color="#5B2BFF"/>
+    </linearGradient>
+    <linearGradient id="wl-bevel-r" x1="594" y1="700" x2="874" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7B2CFF"/>
+      <stop offset="50%" stop-color="#E61EFF"/>
+      <stop offset="100%" stop-color="#FF66C4"/>
+    </linearGradient>
+    <linearGradient id="wl-wave" x1="110" y1="705" x2="914" y2="705" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00B8FF" stop-opacity="0.15"/>
+      <stop offset="22%" stop-color="#00E5FF"/>
+      <stop offset="48%" stop-color="#8B2CFF"/>
+      <stop offset="76%" stop-color="#FF1493"/>
+      <stop offset="100%" stop-color="#FF1493" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="wl-wave-sub" x1="150" y1="740" x2="874" y2="740" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00A8FF" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#00C8FF" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#9B38FF" stop-opacity="0.8"/>
+      <stop offset="72%" stop-color="#FF2D95" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#FF2D95" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="wl-glow" x="-18%" y="-18%" width="136%" height="136%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="wl-soft" x="-18%" y="-25%" width="136%" height="150%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Transparent background: no solid rect so the W floats cleanly on any dark surface -->
+
+  <!-- Centered glowing wave swoosh beneath the W (half cyan/blue, half purple/magenta) -->
+  <g filter="url(#wl-soft)">
+    <path d="M116 704 C178 654, 240 760, 344 748 C410 740, 444 650, 512 650 C580 650, 614 740, 680 748 C784 760, 846 654, 908 704" stroke="url(#wl-wave)" stroke-width="14" stroke-linecap="round"/>
+    <path d="M150 718 C210 676, 260 770, 356 756 C418 746, 452 664, 512 664 C572 664, 606 746, 668 756 C764 770, 814 676, 874 718" stroke="url(#wl-wave-sub)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M362 722 C416 704, 456 644, 512 644 C568 644, 608 704, 662 722" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Primary Sharp Angular Faceted W -->
+  <g filter="url(#wl-glow)">
+    <!-- Outer silhouette stroke -->
+    <path d="M148 310 L278 310 L402 574 L512 372 L622 574 L746 310 L876 310 L692 686 L628 686 L512 480 L396 686 L332 686 Z"
+          fill="#070514" fill-opacity="0.92" stroke="url(#wl-main)" stroke-width="18" stroke-linejoin="miter" stroke-miterlimit="10"/>
+
+    <!-- Left angular wing bevels -->
+    <path d="M158 316 L274 316 L396 576 L372 622 Z" fill="url(#wl-bevel-l)" fill-opacity="0.32" stroke="url(#wl-bevel-l)" stroke-width="5"/>
+    <path d="M196 396 L336 680 L378 680 L254 424 Z" fill="url(#wl-bevel-l)" fill-opacity="0.46"/>
+    <path d="M168 318 L244 352 L392 658 L334 678 Z" stroke="#99F6FF" stroke-opacity="0.55" stroke-width="3.5"/>
+
+    <!-- Center angular peak bevels -->
+    <path d="M512 384 L410 572 L438 616 L512 478 L586 616 L614 572 Z" fill="url(#wl-main)" fill-opacity="0.34" stroke="#E0B3FF" stroke-opacity="0.72" stroke-width="4"/>
+    <path d="M512 510 L462 606 L512 590 L562 606 Z" fill="#8B2CFF" fill-opacity="0.55" stroke="#C59BFF" stroke-opacity="0.75" stroke-width="3"/>
+
+    <!-- Right angular wing bevels -->
+    <path d="M866 316 L750 316 L628 576 L652 622 Z" fill="url(#wl-bevel-r)" fill-opacity="0.34" stroke="url(#wl-bevel-r)" stroke-width="5"/>
+    <path d="M828 396 L688 680 L646 680 L770 424 Z" fill="url(#wl-bevel-r)" fill-opacity="0.48"/>
+    <path d="M856 318 L780 352 L632 658 L690 678 Z" stroke="#FFB8E6" stroke-opacity="0.55" stroke-width="3.5"/>
+  </g>
+
+  <!-- Crisp inner highlight ridges -->
+  <path d="M160 314 L274 314 L402 586 L512 382 L622 586 L750 314 L864 314"
+        stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="3.5" stroke-linejoin="miter"/>
+  <path d="M336 682 L396 682 L512 476 L628 682 L688 682"
+        stroke="#E9D5FF" stroke-opacity="0.52" stroke-width="3" stroke-linejoin="miter"/>
+</svg>

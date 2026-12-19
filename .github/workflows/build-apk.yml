@@ -1,0 +1,153 @@
+name: Build Wavelord Tech APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Use preinstalled Android SDK
+        shell: bash
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_DIR" ]; then
+            SDK_DIR="/usr/local/lib/android/sdk"
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMGR=$(find "$ANDROID_HOME" "$ANDROID_SDK_ROOT" /usr/lib/android-sdk /opt/android* -name sdkmanager 2>/dev/null | head -n 1 || true)
+          test -n "$SDKMGR" || exit 1
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          npm ci || npm install
+
+      - name: Verify Capacitor config (Stack A - React + TS)
+        shell: bash
+        run: |
+          test -f capacitor.config.ts || exit 1
+          test ! -f capacitor.config.js || exit 1
+
+      - name: Build dist/ before cap sync
+        shell: bash
+        run: |
+          npm run build
+          mkdir -p dist/assets/icons dist/assets/logo dist/assets/room
+          cp -r assets/icons/. dist/assets/icons/ 2>/dev/null || true
+          cp -r assets/logo/. dist/assets/logo/ 2>/dev/null || true
+          cp -r assets/room/. dist/assets/room/ 2>/dev/null || true
+          cp manifest.json dist/ 2>/dev/null || true
+          cp sw.js dist/ 2>/dev/null || true
+          test -f dist/index.html || exit 1
+          ls -lh dist/assets/logo/ || true
+
+      - name: Capacitor sync Android
+        shell: bash
+        run: |
+          if [ ! -d node_modules/@capacitor/android ] || [ ! -d node_modules/@capacitor/cli ]; then
+            npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          fi
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Install Pillow for Android icons
+        shell: bash
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install Pillow
+          python3 -c "from PIL import Image"
+
+      - name: Generate Android launcher icons (Pillow ONLY)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, shutil
+          from PIL import Image
+
+          candidates = [
+              "assets/icons/icon-512.png",
+              "assets/icons/icon-192.png",
+              "assets/icon-512.png",
+              "assets/icon-192.png",
+              "icon-512.png",
+              "icon-192.png",
+          ]
+          src = next((c for c in candidates if os.path.isfile(c)), None)
+          if not src:
+              raise SystemExit("No source PNG icon found in assets/icons/ or root!")
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          img = Image.open(src).convert("RGBA")
+          for folder, size in sizes.items():
+              out_dir = os.path.join("android/app/src/main/res", folder)
+              os.makedirs(out_dir, exist_ok=True)
+              for fname in ("ic_launcher.png", "ic_launcher_round.png"):
+                  out_path = os.path.join(out_dir, fname)
+                  try:
+                      resized = img.resize((size, size), Image.Resampling.LANCZOS)
+                      resized.save(out_path, "PNG")
+                  except Exception:
+                      shutil.copy(src, out_path)
+          print(f"Generated mipmap icons from {src}")
+          PY
+
+      - name: Kill default adaptive icon (AFTER icons, BEFORE overlay)
+        shell: bash
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          rm -f android/app/src/main/res/drawable/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/values/ic_launcher_background.xml
+
+      - name: Apply overlay and Golden AndroidManifest.xml
+        shell: bash
+        run: |
+          mkdir -p android/app/src/main/java/com/wavelord/tech
+          mkdir -p android/app/src/main/res/drawable
+          cp assets/logo/wavelord-W-logo.png android/app/src/main/res/drawable/wavelord_w_logo.png
+          cp overlay/MainActivity.java android/app/src/main/java/com/wavelord/tech/MainActivity.java
+          cp overlay/FloatingBuddy.java android/app/src/main/java/com/wavelord/tech/FloatingBuddy.java
+          cp overlay/FloatingBuddyService.java android/app/src/main/java/com/wavelord/tech/FloatingBuddyService.java
+          cp AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          grep -q "FloatingBuddyService" android/app/src/main/AndroidManifest.xml || exit 1
+
+      - name: Build Debug APK
+        shell: bash
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wavelord-tech-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

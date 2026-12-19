@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Level } from "../../../shared/types";
+import WaveLogo from "./WaveLogo";
 import {
   DEVICES_3D,
   DEVICE_ORDER,
@@ -9,15 +10,30 @@ import {
   type Device3DId,
   type ThreeFinish,
 } from "../data/devices3d";
+import { BREAK_IT_SCENARIOS } from "../data/breakItData";
+import {
+  recordBreakItTested,
+  recordDeviceExploded100,
+  recordDeviceOpened,
+  recordLevelVisited,
+} from "../data/xpStore";
+import { buildExtraDevice } from "../lib/buildExtraDevices";
+import { isSpeechSupported, speakText, stopSpeaking } from "../lib/speech";
+import type { ExtraDevice3DId } from "../data/devices3dExtra";
 import {
   createCyberRenderer,
   layoutClampedLabels,
   makeContactShadowTexture,
   makeCpuIhsTexture,
+  makeCyberStitchTexture,
+  makeDenimFabricTexture,
   makeLaptopKeyboardTexture,
   makeLaptopScreenTexture,
   makeMonitor24Texture,
+  makePhoneScreenTexture,
+  makeSpeakerGrilleTexture,
   makeStickerTexture,
+  makeTransparentWDecalTexture,
   scheduleNextTick,
   type ProjectedLabelItem,
 } from "../lib/threeSetup";
@@ -59,9 +75,29 @@ export default function ThreeDInspector({
   const [finish, setFinish] = useState<ThreeFinish>("silver");
   const [powerProfile, setPowerProfile] = useState<CpuPowerProfile>("u-series");
   const [autoRotate, setAutoRotate] = useState(true);
-  const [showLabels, setShowLabels] = useState(true);
+  const [showLabels, setShowLabels] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem("wavelordtech_show_labels");
+      return saved === null ? true : saved === "true";
+    } catch {
+      return true;
+    }
+  });
+  const toggleShowLabels = () => {
+    setShowLabels((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("wavelordtech_show_labels", next ? "true" : "false");
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  };
   const [showAllMobileLabels, setShowAllMobileLabels] = useState(false);
   const [controlsCollapsed, setControlsCollapsed] = useState(false);
+  const [brokenMode, setBrokenMode] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 640 : false,
   );
@@ -72,6 +108,11 @@ export default function ThreeDInspector({
     if (typeof window !== "undefined" && window.innerWidth < 768) return null;
     return device.parts[0]?.id ?? null;
   });
+
+  const emitXPToasts = (msgs: string[]) => {
+    msgs.forEach((msg) => window.dispatchEvent(new CustomEvent("wavelord:xp-toast", { detail: msg })));
+  };
+  const breakScenario = BREAK_IT_SCENARIOS[deviceId];
 
   // Keep refs synchronized for zero-restart animation loops
   const explodeTargetRef = useRef(explodeTarget);
@@ -94,6 +135,7 @@ export default function ThreeDInspector({
   const resetAllFnRef = useRef<(() => void) | null>(null);
   const applyAppearanceFnRef = useRef<((f: ThreeFinish, p: CpuPowerProfile) => void) | null>(null);
   const applyHighlightFnRef = useRef<((sel: string | null) => void) | null>(null);
+  const applyBrokenFnRef = useRef<((broken: boolean) => void) | null>(null);
 
   useEffect(() => {
     const onResize = () => {
@@ -104,14 +146,32 @@ export default function ThreeDInspector({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Reset selected part cleanly when switching between the 7 devices
+  // Reset selected part cleanly when switching between all 17 devices + award XP
   useEffect(() => {
     const compact = typeof window !== "undefined" && window.innerWidth < 768;
     setSelectedId(compact ? null : DEVICES_3D[deviceId].parts[0]?.id ?? null);
     setExplodeTarget(1);
     setShowAllMobileLabels(false);
     setSheetDragY(0);
+    setBrokenMode(false);
+    stopSpeaking();
+    setSpeaking(false);
+    emitXPToasts(recordDeviceOpened(deviceId));
   }, [deviceId]);
+
+  useEffect(() => {
+    emitXPToasts(recordLevelVisited(deviceId, level));
+  }, [deviceId, level]);
+
+  useEffect(() => {
+    if (explodeTarget >= 0.99) {
+      emitXPToasts(recordDeviceExploded100(deviceId));
+    }
+  }, [deviceId, explodeTarget]);
+
+  useEffect(() => {
+    applyBrokenFnRef.current?.(brokenMode);
+  }, [brokenMode]);
 
   useEffect(() => {
     applyAppearanceFnRef.current?.(finish, powerProfile);
@@ -155,6 +215,16 @@ export default function ThreeDInspector({
       monitor: { pos: [2.9, 1.75, 4.15], target: [0, 0.25, 0] },
       headphones: { pos: [2.75, 1.85, 3.55], target: [0, 0.15, 0] },
       speakers: { pos: [2.45, 1.55, 3.55], target: [0, 0.16, 0] },
+      phone: { pos: [3.35, 1.15, 3.45], target: [0, 0.05, 0.05] },
+      chair: { pos: [3.4, 1.35, 4.4], target: [0, -0.05, 0] },
+      vrheadset: { pos: [2.9, 1.35, 3.85], target: [0, 0.05, 0] },
+      tablet: { pos: [2.65, 1.45, 3.95], target: [0, 0.05, 0] },
+      smartwatch: { pos: [2.6, 1.1, 3.4], target: [0, 0.05, 0] },
+      router: { pos: [3.0, 1.95, 3.65], target: [0, 0.22, -0.1] },
+      ps5: { pos: [3.35, 1.35, 4.1], target: [0, 0.05, 0] },
+      drone: { pos: [3.15, 1.95, 3.75], target: [0, 0.05, 0] },
+      printer: { pos: [3.1, 1.95, 3.85], target: [0, 0.12, 0] },
+      tv: { pos: [3.1, 1.35, 4.8], target: [0, 0.1, 0] },
     };
     const preset = camPresets[deviceId];
     const defaultPos = new THREE.Vector3(...preset.pos);
@@ -871,22 +941,76 @@ export default function ThreeDInspector({
       }
       registerPart("case", caseGrp, [0, -0.08, 0], [0, -1.05, 0]);
     } else if (deviceId === "mouse") {
-      // 1. Top Shell / L & R Buttons
+      // 1. Sculpted Wireless Matte-Black Oval Top Shell (flat bottom skirt, L/R click contour)
       const shellGrp = new THREE.Group();
-      const bodyShell = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.48, 0.78, lowDetail ? 5 : 8, radialSeg),
-        new THREE.MeshStandardMaterial({ color: 0x161b30, roughness: 0.35, metalness: 0.4 }),
-      );
-      bodyShell.rotation.x = Math.PI / 2;
-      bodyShell.scale.set(1, 1, 0.45);
+      const mouseShape = new THREE.Shape();
+      mouseShape.moveTo(0, -0.74);
+      mouseShape.bezierCurveTo(0.38, -0.74, 0.45, -0.32, 0.43, 0.12);
+      mouseShape.bezierCurveTo(0.41, 0.56, 0.28, 0.76, 0, 0.76);
+      mouseShape.bezierCurveTo(-0.28, 0.76, -0.41, 0.56, -0.43, 0.12);
+      mouseShape.bezierCurveTo(-0.45, -0.32, -0.38, -0.74, 0, -0.74);
+
+      const shellGeo = new THREE.ExtrudeGeometry(mouseShape, {
+        depth: 0.26,
+        bevelEnabled: true,
+        bevelSegments: lowDetail ? 3 : 6,
+        steps: 1,
+        bevelSize: 0.06,
+        bevelThickness: 0.11,
+      });
+      shellGeo.rotateX(Math.PI / 2);
+      shellGeo.center();
+      // Gently slope front lower than palm hump for ergonomic profile
+      const posAttr = shellGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const y = posAttr.getY(i);
+        const z = posAttr.getZ(i);
+        if (y > 0) {
+          const t = THREE.MathUtils.clamp((z + 0.8) / 1.6, 0, 1); // 0=front, 1=back
+          const hump = Math.sin(t * Math.PI) * 0.16 + (1 - t) * -0.06;
+          posAttr.setY(i, Math.max(0.02, y * (0.72 + Math.sin(t * Math.PI) * 0.34) + hump * 0.55));
+        } else {
+          // Flat bottom edge so shell rests flush on base
+          posAttr.setY(i, -0.08);
+        }
+      }
+      shellGeo.computeVertexNormals();
+
+      const matteMouseMat = new THREE.MeshStandardMaterial({
+        color: 0x151821,
+        roughness: 0.52,
+        metalness: 0.18,
+      });
+      const bodyShell = new THREE.Mesh(shellGeo, matteMouseMat);
+      bodyShell.position.y = 0.08;
       shellGrp.add(bodyShell);
+
+      // Clean L/R click seam groove (dark recessed line) + subtle DPI LED strip behind wheel
       const clickSplit = new THREE.Mesh(
-        new THREE.BoxGeometry(0.03, 0.14, 0.65),
-        new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 1.4 }),
+        new THREE.BoxGeometry(0.018, 0.025, 0.44),
+        new THREE.MeshStandardMaterial({ color: 0x05070c, roughness: 0.9 }),
       );
-      clickSplit.position.set(0, 0.16, -0.34);
+      clickSplit.position.set(0, 0.255, -0.46);
       shellGrp.add(clickSplit);
-      registerPart("shell", shellGrp, [0, 0.22, 0], [0, 1.35, 0]);
+
+      const frontGapL = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.014, 0.014),
+        new THREE.MeshStandardMaterial({ color: 0x05070c, roughness: 0.9 }),
+      );
+      frontGapL.position.set(-0.2, 0.25, -0.24);
+      shellGrp.add(frontGapL);
+      const frontGapR = frontGapL.clone();
+      frontGapR.position.x = 0.2;
+      shellGrp.add(frontGapR);
+
+      const dpiGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.016, 0.03),
+        new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 1.5 }),
+      );
+      dpiGlow.position.set(0, 0.285, -0.18);
+      shellGrp.add(dpiGlow);
+
+      registerPart("shell", shellGrp, [0, 0.12, 0], [0, 1.32, 0]);
 
       // 2. Scroll Wheel + Encoder
       const wheelGrp = new THREE.Group();
@@ -967,27 +1091,36 @@ export default function ThreeDInspector({
       battGrp.add(cap);
       registerPart("battery", battGrp, [0, 0.02, 0.28], [0, -0.36, 0.28]);
 
-      // 6. Bottom Shell + PTFE Feet + USB Nano Receiver
+      // 6. Bottom Flat Shell + PTFE Glide Skates + USB Nano Receiver
       const recGrp = new THREE.Group();
+      const baseShape = new THREE.Shape();
+      baseShape.moveTo(0, -0.72);
+      baseShape.bezierCurveTo(0.36, -0.72, 0.43, -0.3, 0.41, 0.12);
+      baseShape.bezierCurveTo(0.39, 0.54, 0.26, 0.74, 0, 0.74);
+      baseShape.bezierCurveTo(-0.26, 0.74, -0.39, 0.54, -0.41, 0.12);
+      baseShape.bezierCurveTo(-0.43, -0.3, -0.36, -0.72, 0, -0.72);
+      const baseGeo = new THREE.ExtrudeGeometry(baseShape, { depth: 0.055, bevelEnabled: false });
+      baseGeo.rotateX(Math.PI / 2);
+      baseGeo.center();
       recGrp.add(
         new THREE.Mesh(
-          new THREE.BoxGeometry(0.86, 0.05, 1.48),
-          new THREE.MeshStandardMaterial({ color: 0x0c1020, roughness: 0.55 }),
+          baseGeo,
+          new THREE.MeshStandardMaterial({ color: 0x0b0e16, roughness: 0.65, metalness: 0.15 }),
         ),
       );
-      for (const fz of [-0.54, 0.54]) {
+      for (const fz of [-0.52, 0.52]) {
         const skate = new THREE.Mesh(
-          new THREE.BoxGeometry(0.56, 0.02, 0.18),
-          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22 }),
+          new THREE.BoxGeometry(0.48, 0.018, 0.16),
+          new THREE.MeshStandardMaterial({ color: 0xe6edf5, roughness: 0.2 }),
         );
-        skate.position.set(0, -0.032, fz);
+        skate.position.set(0, -0.036, fz);
         recGrp.add(skate);
       }
-      const dongle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.28), chassisMetalMat.clone());
+      const dongle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.075, 0.26), chassisMetalMat.clone());
       dongle.userData.finishRole = "body";
-      dongle.position.set(0.32, 0.06, 0.42);
+      dongle.position.set(0.24, 0.06, 0.38);
       recGrp.add(dongle);
-      registerPart("receiver", recGrp, [0, -0.08, 0], [0, -0.82, 0]);
+      registerPart("receiver", recGrp, [0, -0.04, 0], [0, -0.82, 0]);
     } else if (deviceId === "monitor") {
       // Exploded front (+Z) -> back (-Z)
       const panelGrp = new THREE.Group();
@@ -1192,83 +1325,108 @@ export default function ThreeDInspector({
       usbcGrp.add(tongue);
       registerPart("usbc", usbcGrp, [-0.74, -0.35, 0.08], [-0.74, -1.15, 0.08]);
     } else if (deviceId === "speakers") {
-      // Exploded front (+Z) -> back (-Z) active desktop speaker stack
-      // 1. Front Grille / Acoustic Mesh
-      const grilleGrp = new THREE.Group();
-      const gMat = new THREE.MeshStandardMaterial({
-        color: 0x10172b,
-        roughness: 0.72,
-        transparent: true,
-        opacity: 0.86,
-      });
-      grilleGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.38, 0.04), gMat));
-      const gTrimMat = chassisTrimMat.clone();
-      const gBorderTop = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.03, 0.05), gTrimMat);
-      gBorderTop.position.y = 0.69;
-      grilleGrp.add(gBorderTop);
-      const gBorderBot = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.03, 0.05), gTrimMat);
-      gBorderBot.position.y = -0.69;
-      grilleGrp.add(gBorderBot);
-      const gNeon = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 0.018, 0.055),
-        new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 1.5 }),
-      );
-      gNeon.position.y = -0.64;
-      grilleGrp.add(gNeon);
-      registerPart("grille", grilleGrp, [0, 0.25, 0.38], [0, 0.25, 1.38]);
+      // Exploded front (+Z) -> back (-Z) modern rounded matte-black desktop monitor speaker
+      const grilleTex = makeSpeakerGrilleTexture(renderer);
 
-      // 2. Speaker Cones / Drivers (Upper Silk Dome Tweeter + Lower 3.2" Woofer)
+      // 1. Front Acoustic Woven Mesh Grille (non-overlapping beveled perimeter frame)
+      const grilleGrp = new THREE.Group();
+      const meshPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.84, 1.28, 0.024),
+        new THREE.MeshStandardMaterial({
+          map: grilleTex,
+          color: 0x161a24,
+          roughness: 0.85,
+          metalness: 0.15,
+          transparent: true,
+          opacity: 0.86,
+        }),
+      );
+      grilleGrp.add(meshPanel);
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x10131a, roughness: 0.42, metalness: 0.5 });
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.045, 0.042), frameMat);
+      topBar.position.y = 0.66;
+      grilleGrp.add(topBar);
+      const botBar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.045, 0.042), frameMat);
+      botBar.position.y = -0.66;
+      grilleGrp.add(botBar);
+      for (const sx of [-0.44, 0.44]) {
+        const sideBar = new THREE.Mesh(new THREE.BoxGeometry(0.042, 1.28, 0.042), frameMat);
+        sideBar.position.x = sx;
+        grilleGrp.add(sideBar);
+      }
+      const statusDot = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.014, 0.014),
+        new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 1.4 }),
+      );
+      statusDot.position.set(0, -0.66, 0.026);
+      grilleGrp.add(statusDot);
+      registerPart("grille", grilleGrp, [0, 0.25, 0.44], [0, 0.25, 1.44]);
+
+      // 2. Speaker Drivers (Clean Silver Round Tweeter + Large Black Woofer Cone — zero overlap)
       const driversGrp = new THREE.Group();
       const baffle = new THREE.Mesh(
-        new THREE.BoxGeometry(0.9, 1.36, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0x0d1222, roughness: 0.45 }),
+        new THREE.BoxGeometry(0.9, 1.34, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x0e1118, roughness: 0.52, metalness: 0.25 }),
       );
       driversGrp.add(baffle);
 
-      // Tweeter (High Frequencies)
-      const twRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.14, 0.02, 8, radialSeg),
-        new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 }),
+      // Upper Silver Round Tweeter (distinct metallic dome + satin collar)
+      const twBezel = new THREE.Mesh(
+        new THREE.TorusGeometry(0.145, 0.02, 10, radialSeg),
+        new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.24, metalness: 0.9 }),
       );
-      twRing.position.set(0, 0.36, 0.032);
-      driversGrp.add(twRing);
+      twBezel.position.set(0, 0.36, 0.042);
+      driversGrp.add(twBezel);
+      const twBack = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.135, 0.135, 0.018, radialSeg),
+        new THREE.MeshStandardMaterial({ color: 0x1d222c, roughness: 0.45, metalness: 0.4 }),
+      );
+      twBack.rotation.x = Math.PI / 2;
+      twBack.position.set(0, 0.36, 0.036);
+      driversGrp.add(twBack);
       const twDome = new THREE.Mesh(
-        new THREE.SphereGeometry(0.1, radialSeg, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-        new THREE.MeshStandardMaterial({ color: 0x1a2238, emissive: 0x00f0ff, emissiveIntensity: 0.28, roughness: 0.25 }),
+        new THREE.SphereGeometry(0.085, radialSeg, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0xd0d7e2, roughness: 0.18, metalness: 0.92 }),
       );
       twDome.rotation.x = Math.PI / 2;
-      twDome.position.set(0, 0.36, 0.025);
+      twDome.position.set(0, 0.36, 0.042);
       driversGrp.add(twDome);
 
-      // Woofer Cone (Deep Bass + Midrange)
+      // Lower Large Black Woofer Cone + Matte Rubber Surround + Recessed Dust Cap
+      const wfTrim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.325, 0.016, 10, radialSeg),
+        new THREE.MeshStandardMaterial({ color: 0x3b4454, roughness: 0.35, metalness: 0.72 }),
+      );
+      wfTrim.position.set(0, -0.17, 0.046);
+      driversGrp.add(wfTrim);
       const wfSurround = new THREE.Mesh(
-        new THREE.TorusGeometry(0.32, 0.032, 8, radialSeg),
-        new THREE.MeshStandardMaterial({ color: 0x1b2236, roughness: 0.72 }),
+        new THREE.TorusGeometry(0.285, 0.034, 10, radialSeg),
+        new THREE.MeshStandardMaterial({ color: 0x191d26, roughness: 0.78, metalness: 0.05 }),
       );
-      wfSurround.position.set(0, -0.18, 0.035);
+      wfSurround.position.set(0, -0.17, 0.042);
       driversGrp.add(wfSurround);
-      const wfCone = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.3, 0.11, 0.13, radialSeg, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0x161d30, roughness: 0.4, side: THREE.DoubleSide }),
+      const wfDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.26, 0.1, 0.075, radialSeg),
+        new THREE.MeshStandardMaterial({ color: 0x12161e, roughness: 0.62, metalness: 0.18 }),
       );
-      wfCone.rotation.x = Math.PI / 2;
-      wfCone.position.set(0, -0.18, -0.02);
-      driversGrp.add(wfCone);
+      wfDisc.rotation.x = Math.PI / 2;
+      wfDisc.position.set(0, -0.17, 0.012);
+      driversGrp.add(wfDisc);
       const wfCap = new THREE.Mesh(
-        new THREE.SphereGeometry(0.1, radialSeg, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-        new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 }),
+        new THREE.SphereGeometry(0.092, radialSeg, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0x202632, roughness: 0.48, metalness: 0.35 }),
       );
       wfCap.rotation.x = Math.PI / 2;
-      wfCap.position.set(0, -0.18, -0.06);
+      wfCap.position.set(0, -0.17, 0.035);
       driversGrp.add(wfCap);
       const ferriteMagnet = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.18, 0.14, radialSeg),
-        new THREE.MeshStandardMaterial({ color: 0x262e42, roughness: 0.38, metalness: 0.68 }),
+        new THREE.CylinderGeometry(0.18, 0.18, 0.13, radialSeg),
+        new THREE.MeshStandardMaterial({ color: 0x283040, roughness: 0.42, metalness: 0.68 }),
       );
       ferriteMagnet.rotation.x = Math.PI / 2;
-      ferriteMagnet.position.set(0, -0.18, -0.15);
+      ferriteMagnet.position.set(0, -0.17, -0.13);
       driversGrp.add(ferriteMagnet);
-      registerPart("drivers", driversGrp, [0, 0.25, 0.3], [0, 0.25, 0.88]);
+      registerPart("drivers", driversGrp, [0, 0.25, 0.31], [0, 0.25, 0.92]);
 
       // 3. Crossover Filter PCB (Coils + Capacitors)
       const xoverGrp = new THREE.Group();
@@ -1403,6 +1561,585 @@ export default function ThreeDInspector({
         encGrp.add(p);
       });
       registerPart("enclosure", encGrp, [0, 0.25, -0.14], [0, 0.25, -1.08]);
+    } else if (deviceId === "phone") {
+      // =========================================================================
+      // 8. MODERN ANDROID PHONE (Samsung Galaxy A/S Style) — 8 Layers Front→Back
+      // =========================================================================
+      const phoneW = 1.06;
+      const phoneH = 2.08;
+
+      // 1. Front AMOLED Screen + Cover Glass (with punch-hole Android UI texture)
+      const screenGrp = new THREE.Group();
+      const phoneScreenTex = makePhoneScreenTexture(renderer);
+      const bezel = new THREE.Mesh(
+        new THREE.BoxGeometry(phoneW, phoneH, 0.036),
+        new THREE.MeshStandardMaterial({ color: 0x0a0e1b, roughness: 0.22, metalness: 0.65 }),
+      );
+      screenGrp.add(bezel);
+      const amoledPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(phoneW - 0.06, phoneH - 0.08),
+        new THREE.MeshStandardMaterial({
+          map: phoneScreenTex,
+          emissiveMap: phoneScreenTex,
+          emissive: new THREE.Color(0xffffff),
+          emissiveIntensity: 0.72,
+          roughness: 0.16,
+        }),
+      );
+      amoledPlane.position.z = 0.02;
+      screenGrp.add(amoledPlane);
+      // Optical fingerprint glow ring underneath AMOLED
+      const fpRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.095, 0.01, 6, radialSeg),
+        new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 1.4 }),
+      );
+      fpRing.position.set(0, -0.58, -0.022);
+      screenGrp.add(fpRing);
+      registerPart("screen", screenGrp, [0, 0, 0.1], [0, 0, 1.38]);
+
+      // 2. Front Punch-Hole Camera + Top Earpiece Speaker
+      const fcGrp = new THREE.Group();
+      const camHousing = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.16, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x1e253b, roughness: 0.4, metalness: 0.7 }),
+      );
+      fcGrp.add(camHousing);
+      const selfieLens = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.052, 0.04, radialSeg),
+        new THREE.MeshStandardMaterial({ color: 0x00d8ff, emissive: 0x0088ff, emissiveIntensity: 0.7, roughness: 0.12, metalness: 0.9 }),
+      );
+      selfieLens.rotation.x = Math.PI / 2;
+      selfieLens.position.set(0, 0, 0.04);
+      fcGrp.add(selfieLens);
+      const earpiece = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.036, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.8 }),
+      );
+      earpiece.position.set(0, 0.13, 0.02);
+      fcGrp.add(earpiece);
+      registerPart("frontcam", fcGrp, [0, 0.86, 0.05], [0.22, 0.92, 0.94]);
+
+      // 3. ~5000mAh Li-Ion Pouch Battery ("Gas Tank")
+      const batGrp = new THREE.Group();
+      const batPack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 1.08, 0.09),
+        new THREE.MeshStandardMaterial({ color: 0x182132, roughness: 0.48, metalness: 0.55 }),
+      );
+      batGrp.add(batPack);
+      const batTex = makeStickerTexture(
+        renderer,
+        "#06241B",
+        "#00FF88",
+        "5000mAh Li-Ion",
+        "GAS TANK • 19.25Wh",
+        "3.85V • USB-PD FAST",
+      );
+      const batLabel = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.68, 0.36),
+        new THREE.MeshStandardMaterial({ map: batTex, roughness: 0.55 }),
+      );
+      batLabel.position.z = 0.047;
+      batGrp.add(batLabel);
+      const batTab = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.14, 0.025),
+        new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.85 }),
+      );
+      batTab.position.set(-0.2, 0.59, 0.01);
+      batGrp.add(batTab);
+      registerPart("battery", batGrp, [0, -0.22, 0], [-0.14, -0.24, 0.48]);
+
+      // 4. Motherboard PCB (Snapdragon/Exynos SoC + RAM + UFS Storage)
+      const moboGrp = new THREE.Group();
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.86, 0.62, 0.045),
+        new THREE.MeshStandardMaterial({ color: 0x0a3848, roughness: 0.45, metalness: 0.25 }),
+      );
+      moboGrp.add(pcb);
+      // SoC ("The Cook")
+      const soc = new THREE.Mesh(
+        new THREE.BoxGeometry(0.26, 0.26, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x162238, emissive: 0x00f0ff, emissiveIntensity: 0.65, roughness: 0.3, metalness: 0.78 }),
+      );
+      soc.position.set(-0.18, 0.04, 0.036);
+      moboGrp.add(soc);
+      // RAM ("Counter Space")
+      const ramChip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 0.16, 0.032),
+        new THREE.MeshStandardMaterial({ color: 0x262010, emissive: 0xd4af37, emissiveIntensity: 0.55 }),
+      );
+      ramChip.position.set(0.14, 0.12, 0.036);
+      moboGrp.add(ramChip);
+      // Storage ("Cupboard" UFS NAND)
+      const ufsChip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.18, 0.032),
+        new THREE.MeshStandardMaterial({ color: 0x22143a, emissive: 0xb78aff, emissiveIntensity: 0.6 }),
+      );
+      ufsChip.position.set(0.16, -0.14, 0.036);
+      moboGrp.add(ufsChip);
+      // Copper graphite heat spreader bar
+      const heatBar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.1, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0xd47844, roughness: 0.32, metalness: 0.85 }),
+      );
+      heatBar.position.set(0, -0.24, -0.028);
+      moboGrp.add(heatBar);
+      registerPart("mobo", moboGrp, [0, 0.56, -0.02], [0, 0.58, 0.08]);
+
+      // 5. Rear Cameras (Samsung Galaxy vertical triple-ring layout: Main + Ultrawide + Macro/Tele)
+      const rcGrp = new THREE.Group();
+      const lensSpecs = [
+        { y: 0.22, r: 0.115, col: 0xff2d95 },
+        { y: -0.04, r: 0.102, col: 0x00f0ff },
+        { y: -0.28, r: 0.088, col: 0x7b2cff },
+      ];
+      lensSpecs.forEach((ls) => {
+        const ring = new THREE.Mesh(
+          new THREE.CylinderGeometry(ls.r, ls.r * 1.04, 0.09, radialSeg),
+          chassisTrimMat.clone(),
+        );
+        ring.userData.finishRole = "trim";
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, ls.y, 0);
+        rcGrp.add(ring);
+        const glass = new THREE.Mesh(
+          new THREE.CylinderGeometry(ls.r * 0.72, ls.r * 0.72, 0.098, radialSeg),
+          new THREE.MeshStandardMaterial({ color: 0x0a1024, emissive: ls.col, emissiveIntensity: 0.42, roughness: 0.1, metalness: 0.92 }),
+        );
+        glass.rotation.x = Math.PI / 2;
+        glass.position.set(0, ls.y, 0);
+        rcGrp.add(glass);
+      });
+      const flash = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.036, 0.05, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfff0c4, emissive: 0xffd27a, emissiveIntensity: 1.2 }),
+      );
+      flash.rotation.x = Math.PI / 2;
+      flash.position.set(0.18, 0.08, -0.01);
+      rcGrp.add(flash);
+      registerPart("rearcams", rcGrp, [-0.26, 0.56, -0.08], [-0.42, 0.6, -0.36]);
+
+      // 6. Wireless Charging Coil + NFC Loop + 5G Edge Antennas
+      const wlGrp = new THREE.Group();
+      for (const r of [0.22, 0.27, 0.32, 0.37]) {
+        const turn = new THREE.Mesh(
+          new THREE.TorusGeometry(r, 0.014, 6, ringSeg),
+          new THREE.MeshStandardMaterial({ color: 0xe08a42, emissive: 0xb85e24, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.88 }),
+        );
+        wlGrp.add(turn);
+      }
+      const nfcPad = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.09, 0.018),
+        new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 0.75 }),
+      );
+      nfcPad.position.set(0, 0.48, 0);
+      wlGrp.add(nfcPad);
+      // 5G antenna strips flanking left & right edges
+      for (const sx of [-0.46, 0.46]) {
+        const ant = new THREE.Mesh(
+          new THREE.BoxGeometry(0.04, 1.38, 0.025),
+          new THREE.MeshStandardMaterial({ color: 0x7b2cff, emissive: 0x7b2cff, emissiveIntensity: 0.8 }),
+        );
+        ant.position.set(sx, 0.05, 0);
+        wlGrp.add(ant);
+      }
+      registerPart("wireless", wlGrp, [0, -0.05, -0.07], [0.06, -0.04, -0.72]);
+
+      // 7. Lower Sub-Board: USB-C Port + Bottom Speaker Box + SIM Tray
+      const usbGrp = new THREE.Group();
+      usbGrp.add(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(0.84, 0.28, 0.05),
+          new THREE.MeshStandardMaterial({ color: 0x0c3444, roughness: 0.45 }),
+        ),
+      );
+      const usbPort = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.09, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xd4af37, emissive: 0xd4af37, emissiveIntensity: 0.55, roughness: 0.28, metalness: 0.88 }),
+      );
+      usbPort.position.set(0, -0.14, 0);
+      usbGrp.add(usbPort);
+      const spkBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.19, 0.075),
+        new THREE.MeshStandardMaterial({ color: 0x1a1f36, emissive: 0x00f0ff, emissiveIntensity: 0.28 }),
+      );
+      spkBox.position.set(0.28, -0.02, 0.015);
+      usbGrp.add(spkBox);
+      const simTray = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.14, 0.04),
+        chassisTrimMat.clone(),
+      );
+      simTray.userData.finishRole = "trim";
+      simTray.position.set(-0.34, -0.02, 0.02);
+      usbGrp.add(simTray);
+      registerPart("usbport", usbGrp, [0, -0.84, -0.02], [0, -0.96, -0.34]);
+
+      // 8. Back Glass Shell & Armor Aluminum Frame
+      const backGrp = new THREE.Group();
+      const backShell = new THREE.Mesh(
+        new THREE.BoxGeometry(phoneW, phoneH, 0.045),
+        chassisMetalMat.clone(),
+      );
+      backShell.userData.finishRole = "body";
+      backGrp.add(backShell);
+      const rimFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(phoneW + 0.03, phoneH + 0.03, 0.026),
+        chassisTrimMat.clone(),
+      );
+      rimFrame.userData.finishRole = "trim";
+      rimFrame.position.z = 0.02;
+      backGrp.add(rimFrame);
+      const backGlow = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x7b2cff, emissiveIntensity: 1.0 }),
+      );
+      backGlow.rotation.y = Math.PI;
+      backGlow.position.set(0, -0.68, -0.025);
+      backGrp.add(backGlow);
+      registerPart("backglass", backGrp, [0, 0, -0.14], [0, 0, -1.28]);
+    } else if (deviceId === "chair") {
+      // =========================================================================
+      // 9. WAVELORD GAMING CHAIR (10 Explodable Parts, Black Denim + Dual W Logo)
+      //    Engineered from modern flagship ergonomic specs (zero third-party logos)
+      // =========================================================================
+      const denimTex = makeDenimFabricTexture(renderer);
+      const stitchTex = makeCyberStitchTexture(renderer);
+      const wDecalTex = makeTransparentWDecalTexture(renderer);
+
+      const denimMat = new THREE.MeshStandardMaterial({
+        map: denimTex,
+        color: 0xffffff,
+        roughness: 0.92,
+        metalness: 0.05,
+      });
+      const denimDarkMat = new THREE.MeshStandardMaterial({
+        map: denimTex,
+        color: 0xc2cbd8,
+        roughness: 0.94,
+        metalness: 0.04,
+      });
+      const stitchMat = new THREE.MeshStandardMaterial({
+        map: stitchTex,
+        emissiveMap: stitchTex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.45,
+        roughness: 0.6,
+      });
+      const aluminumMat = new THREE.MeshStandardMaterial({
+        color: 0x3b4456,
+        roughness: 0.32,
+        metalness: 0.85,
+      });
+      const steelBlackMat = new THREE.MeshStandardMaterial({
+        color: 0x161a24,
+        roughness: 0.45,
+        metalness: 0.72,
+      });
+      const chromeMat = new THREE.MeshStandardMaterial({
+        color: 0xd0d8e4,
+        roughness: 0.16,
+        metalness: 0.95,
+      });
+      const wDecalMat = new THREE.MeshBasicMaterial({
+        map: wDecalTex,
+        transparent: true,
+        alphaTest: 0.03,
+        depthWrite: false,
+      });
+
+      // 1. Magnetic Memory Foam Headrest Pillow (with small official W centered)
+      const hrGrp = new THREE.Group();
+      const pillowShape = new THREE.Shape();
+      pillowShape.moveTo(-0.27, -0.1);
+      pillowShape.quadraticCurveTo(0, -0.13, 0.27, -0.1);
+      pillowShape.quadraticCurveTo(0.32, 0, 0.27, 0.1);
+      pillowShape.quadraticCurveTo(0, 0.13, -0.27, 0.1);
+      pillowShape.quadraticCurveTo(-0.32, 0, -0.27, -0.1);
+      const pillowGeo = new THREE.ExtrudeGeometry(pillowShape, {
+        depth: 0.11,
+        bevelEnabled: true,
+        bevelSegments: lowDetail ? 2 : 5,
+        bevelSize: 0.035,
+        bevelThickness: 0.04,
+      });
+      pillowGeo.center();
+      hrGrp.add(new THREE.Mesh(pillowGeo, denimMat));
+      // Small centered official W stitched onto pillow front
+      const hrW = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.19), wDecalMat);
+      hrW.position.set(0, 0, 0.098);
+      hrW.userData.isDecal = true;
+      hrGrp.add(hrW);
+      // Gradient stitch rim on pillow
+      const hrTrim = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.016, 0.016), stitchMat);
+      hrTrim.position.set(0, 0.118, 0.068);
+      hrGrp.add(hrTrim);
+      // Rear neodymium magnets hint
+      for (const mx of [-0.14, 0.14]) {
+        const mag = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.035, 0.035, 0.02, 12),
+          chromeMat,
+        );
+        mag.rotation.x = Math.PI / 2;
+        mag.position.set(mx, 0, -0.092);
+        hrGrp.add(mag);
+      }
+      registerPart("headrest", hrGrp, [0, 1.48, -0.24], [0, 2.02, 0.26]);
+
+      // 2. Neck Contour Bolster
+      const neckGrp = new THREE.Group();
+      const bolster = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.085, 0.34, lowDetail ? 4 : 8, radialSeg),
+        denimDarkMat,
+      );
+      bolster.rotation.z = Math.PI / 2;
+      bolster.scale.set(1, 0.85, 0.82);
+      neckGrp.add(bolster);
+      const neckBand = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.014, 0.016), stitchMat);
+      neckBand.position.set(0, 0.055, 0.064);
+      neckGrp.add(neckBand);
+      registerPart("neckpillow", neckGrp, [0, 1.24, -0.28], [0, 1.56, 0.14]);
+
+      // 3. Tall Winged Backrest Shell + Cold-Cure Foam + Black Denim + Large W (front & back!)
+      const backGrp = new THREE.Group();
+      const backShape = new THREE.Shape();
+      backShape.moveTo(-0.42, -0.68);
+      backShape.lineTo(0.42, -0.68);
+      backShape.quadraticCurveTo(0.54, -0.35, 0.56, 0.1);
+      backShape.quadraticCurveTo(0.57, 0.38, 0.34, 0.62);
+      backShape.quadraticCurveTo(0.24, 0.72, 0, 0.72);
+      backShape.quadraticCurveTo(-0.24, 0.72, -0.34, 0.62);
+      backShape.quadraticCurveTo(-0.57, 0.38, -0.56, 0.1);
+      backShape.quadraticCurveTo(-0.54, -0.35, -0.42, -0.68);
+      const backGeo = new THREE.ExtrudeGeometry(backShape, {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelSegments: lowDetail ? 2 : 4,
+        bevelSize: 0.032,
+        bevelThickness: 0.036,
+      });
+      backGeo.center();
+      backGrp.add(new THREE.Mesh(backGeo, denimMat));
+
+      // Angled side shoulder bolsters
+      for (const sx of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.78, 0.16), denimDarkMat);
+        wing.position.set(sx * 0.48, -0.04, 0.085);
+        wing.rotation.y = sx * -0.42;
+        wing.rotation.z = sx * -0.1;
+        backGrp.add(wing);
+
+        // Cyan -> Purple -> Magenta gradient stitched piping edge
+        const pipe = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.82, 0.022), stitchMat);
+        pipe.position.set(sx * 0.44, -0.04, 0.155);
+        pipe.rotation.z = sx * -0.1;
+        backGrp.add(pipe);
+      }
+
+      // Large official W logo centered on FRONT backrest (where center emblem sits)
+      const backWFront = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), wDecalMat);
+      backWFront.position.set(0, 0.08, 0.114);
+      backWFront.userData.isDecal = true;
+      backGrp.add(backWFront);
+
+      // Large official W logo centered on REAR backrest too so orbiting shows branding cleanly
+      const backWBack = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), wDecalMat);
+      backWBack.rotation.y = Math.PI;
+      backWBack.position.set(0, 0.1, -0.114);
+      backWBack.userData.isDecal = true;
+      backGrp.add(backWBack);
+
+      // Exposed top shoulder belt cutout accent strip
+      const topStitch = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.02, 0.02), stitchMat);
+      topStitch.position.set(0, 0.65, 0.106);
+      backGrp.add(topStitch);
+      registerPart("backrest", backGrp, [0, 0.76, -0.42], [0, 0.88, -0.82]);
+
+      // 4. Built-In 4-Way Adjustable Lumbar Lattice + Dual Side Dials
+      const lumbarGrp = new THREE.Group();
+      const lFrame = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.34, 0.045), steelBlackMat);
+      lumbarGrp.add(lFrame);
+      for (let i = -2; i <= 2; i++) {
+        const rib = new THREE.Mesh(
+          new THREE.BoxGeometry(0.46, 0.032, 0.062),
+          new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 0.48 }),
+        );
+        rib.position.set(0, i * 0.062, 0.02);
+        lumbarGrp.add(rib);
+      }
+      for (const sx of [-1, 1]) {
+        const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.06, 16), aluminumMat);
+        knob.rotation.z = Math.PI / 2;
+        knob.position.set(sx * 0.38, 0, -0.02);
+        lumbarGrp.add(knob);
+        const cap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.04, 0.068, 12),
+          new THREE.MeshStandardMaterial({ color: 0x7b2cff, emissive: 0x7b2cff, emissiveIntensity: 0.65 }),
+        );
+        cap.rotation.z = Math.PI / 2;
+        cap.position.set(sx * 0.38, 0, -0.02);
+        lumbarGrp.add(cap);
+      }
+      registerPart("lumbar", lumbarGrp, [0, 0.38, -0.34], [0, 0.38, -0.3]);
+
+      // 5. Full-Metal 4D Armrests (Left + Right T-Posts & Magnetic Pads)
+      const armGrp = new THREE.Group();
+      for (const sx of [-1, 1]) {
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.14), steelBlackMat);
+        bracket.position.set(sx * 0.48, -0.18, 0);
+        armGrp.add(bracket);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.46, 0.085), aluminumMat);
+        post.position.set(sx * 0.61, 0.05, 0);
+        armGrp.add(post);
+        const pad = new THREE.Mesh(
+          new THREE.BoxGeometry(0.17, 0.055, 0.46),
+          new THREE.MeshStandardMaterial({ color: 0x181c26, roughness: 0.62, metalness: 0.15 }),
+        );
+        pad.position.set(sx * 0.61, 0.3, 0.03);
+        armGrp.add(pad);
+        const btn = new THREE.Mesh(
+          new THREE.BoxGeometry(0.032, 0.028, 0.09),
+          new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 0.7 }),
+        );
+        btn.position.set(sx * 0.69, 0.25, 0.08);
+        armGrp.add(btn);
+      }
+      registerPart("armrests", armGrp, [0, 0.14, 0.08], [0, 0.24, 0.16]);
+
+      // 6. Wide Flat-Flared Cold-Cure Seat Cushion + Denim + Welded Steel Frame
+      const seatGrp = new THREE.Group();
+      const seatShape = new THREE.Shape();
+      seatShape.moveTo(-0.46, -0.44);
+      seatShape.lineTo(0.46, -0.44);
+      seatShape.quadraticCurveTo(0.54, 0, 0.48, 0.44);
+      seatShape.quadraticCurveTo(0, 0.48, -0.48, 0.44);
+      seatShape.quadraticCurveTo(-0.54, 0, -0.46, -0.44);
+      const seatGeo = new THREE.ExtrudeGeometry(seatShape, {
+        depth: 0.15,
+        bevelEnabled: true,
+        bevelSegments: lowDetail ? 2 : 4,
+        bevelSize: 0.03,
+        bevelThickness: 0.035,
+      });
+      seatGeo.rotateX(Math.PI / 2);
+      seatGeo.center();
+      seatGrp.add(new THREE.Mesh(seatGeo, denimMat));
+      // Subtle side seat bolsters
+      for (const sx of [-1, 1]) {
+        const sb = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.82), denimDarkMat);
+        sb.position.set(sx * 0.46, 0.09, 0.02);
+        sb.rotation.z = sx * 0.25;
+        seatGrp.add(sb);
+        const sPipe = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.02, 0.82), stitchMat);
+        sPipe.position.set(sx * 0.42, 0.116, 0.02);
+        seatGrp.add(sPipe);
+      }
+      // Front edge neon-stitch band
+      const frontPipe = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.022, 0.022), stitchMat);
+      frontPipe.position.set(0, 0.075, 0.45);
+      seatGrp.add(frontPipe);
+      // Welded steel seat chassis bar frame underneath
+      const steelSub = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.032, 0.66), steelBlackMat);
+      steelSub.position.set(0, -0.115, 0);
+      seatGrp.add(steelSub);
+      registerPart("seat", seatGrp, [0, -0.02, 0.06], [0, -0.04, 0.1]);
+
+      // 7. Heavy-Duty Multi-Tilt "Frog" Mechanism + Tension Knob + Lock & Recline Levers
+      const tiltGrp = new THREE.Group();
+      tiltGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.42), steelBlackMat));
+      const tensionCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.16, 14), aluminumMat);
+      tensionCyl.position.set(0, -0.1, 0.12);
+      tiltGrp.add(tensionCyl);
+      for (const sx of [-1, 1]) {
+        const paddleRod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 8), chromeMat);
+        paddleRod.rotation.z = Math.PI / 2;
+        paddleRod.position.set(sx * 0.38, 0.01, -0.06);
+        tiltGrp.add(paddleRod);
+        const paddle = new THREE.Mesh(
+          new THREE.BoxGeometry(0.11, 0.022, 0.09),
+          new THREE.MeshStandardMaterial({ color: sx > 0 ? 0x00f0ff : 0xff2d95, roughness: 0.4 }),
+        );
+        paddle.position.set(sx * 0.56, 0.01, -0.06);
+        tiltGrp.add(paddle);
+      }
+      // Side ratchet recline lever
+      const recLever = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.24, 0.075), aluminumMat);
+      recLever.position.set(0.56, 0.22, -0.34);
+      recLever.rotation.x = 0.25;
+      tiltGrp.add(recLever);
+      registerPart("tilt", tiltGrp, [0, -0.24, 0.02], [0, -0.44, 0.02]);
+
+      // 8. Class 4 Hydraulic Gas Lift Cylinder
+      const gasGrp = new THREE.Group();
+      const outerTube = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.36, radialSeg), steelBlackMat);
+      outerTube.position.y = -0.12;
+      gasGrp.add(outerTube);
+      const innerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.38, radialSeg), chromeMat);
+      innerShaft.position.y = 0.1;
+      gasGrp.add(innerShaft);
+      const specBand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.075, 0.035, radialSeg),
+        new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 }),
+      );
+      specBand.position.y = -0.04;
+      gasGrp.add(specBand);
+      registerPart("gaslift", gasGrp, [0, -0.58, 0], [0, -0.82, 0]);
+
+      // 9. Reinforced 5-Star ADC12 Aluminum Alloy Base
+      const baseGrp = new THREE.Group();
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.14, radialSeg), aluminumMat);
+      baseGrp.add(hub);
+      for (let i = 0; i < 5; i++) {
+        const ang = (i / 5) * Math.PI * 2;
+        const spokeGrp = new THREE.Group();
+        spokeGrp.rotation.y = ang;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.68), aluminumMat);
+        arm.position.set(0, -0.03, 0.34);
+        arm.rotation.x = 0.1;
+        spokeGrp.add(arm);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.075, 14), steelBlackMat);
+        cap.position.set(0, -0.06, 0.66);
+        spokeGrp.add(cap);
+        baseGrp.add(spokeGrp);
+      }
+      registerPart("base", baseGrp, [0, -0.94, 0], [0, -1.26, 0]);
+
+      // 10. 5× 60mm Floor-Safe PU-Coated Dual-Wheel Casters
+      const castersGrp = new THREE.Group();
+      for (let i = 0; i < 5; i++) {
+        const ang = (i / 5) * Math.PI * 2;
+        const cx = Math.sin(ang) * 0.66;
+        const cz = Math.cos(ang) * 0.66;
+        const cg = new THREE.Group();
+        cg.position.set(cx, 0, cz);
+        cg.rotation.y = ang;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.09, 10), chromeMat);
+        stem.position.y = 0.065;
+        cg.add(stem);
+        for (const wx of [-0.042, 0.042]) {
+          const wheel = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.075, 0.075, 0.036, 18),
+            new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.72 }),
+          );
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(wx, -0.02, 0);
+          cg.add(wheel);
+          const hubRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.038, 0.008, 6, 16),
+            new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 0.55 }),
+          );
+          hubRing.rotation.y = Math.PI / 2;
+          hubRing.position.set(wx + (wx > 0 ? 0.02 : -0.02), -0.02, 0);
+          cg.add(hubRing);
+        }
+        castersGrp.add(cg);
+      }
+      registerPart("casters", castersGrp, [0, -1.12, 0], [0, -1.64, 0]);
+    } else {
+      buildExtraDevice(deviceId as ExtraDevice3DId, {
+        registerPart,
+        lowDetail,
+        radialSeg,
+        ringSeg,
+      });
     }
 
     // Highlight selected part with vibrant ORANGE glow (#FF7A00), restore others cleanly
@@ -1424,6 +2161,30 @@ export default function ThreeDInspector({
     };
     applyHighlightFnRef.current = applyHighlight;
     applyHighlight(selectedIdRef.current);
+
+    // Break It Mode visual handler (dims removed part & pulses warning glow on remainder)
+    applyBrokenFnRef.current = (isBroken: boolean) => {
+      const targetPartId = BREAK_IT_SCENARIOS[deviceId]?.partId;
+      partsMap.forEach((entry, pid) => {
+        if (pid === targetPartId) {
+          entry.group.visible = !isBroken;
+        }
+        for (const m of entry.meshes) {
+          const mat = m.material as THREE.MeshStandardMaterial;
+          if (!mat || !("emissive" in mat)) continue;
+          if (isBroken && pid !== targetPartId) {
+            const effect = BREAK_IT_SCENARIOS[deviceId]?.effectType;
+            mat.emissive.setHex(effect === "blackout" ? 0x000000 : effect === "overheat" ? 0xff2222 : 0xff6600);
+            mat.emissiveIntensity = effect === "blackout" ? 0 : 0.32;
+          } else if (selectedIdRef.current !== pid) {
+            mat.emissive.setHex((m.userData.origEmissive as number) ?? 0x000000);
+            mat.emissiveIntensity = (m.userData.origEmissiveIntensity as number) ?? 1;
+          }
+        }
+      });
+      pedestalRim.material.color.setHex(isBroken ? 0xff2244 : 0x00f0ff);
+      pedestalRim.material.emissive.setHex(isBroken ? 0xff2244 : 0x00f0ff);
+    };
 
     // Finish & CPU Power appearance updater
     applyAppearanceFnRef.current = (f: ThreeFinish, prof: CpuPowerProfile) => {
@@ -1655,7 +2416,13 @@ export default function ThreeDInspector({
             halfWidth: p.halfWidth,
           }));
 
-          const layout = layoutClampedLabels(inputs, w, h);
+          const layout = layoutClampedLabels(inputs, w, h, {
+            top: isMobile ? 44 : 40,
+            bottom: isMobile ? 44 : 40,
+            left: 16,
+            right: 16,
+            minSpacing: 44,
+          });
           for (const part of device.parts) {
             const pos = layout[part.id];
             const el = labelElsRef.current[part.id];
@@ -1750,15 +2517,37 @@ export default function ThreeDInspector({
               {selectedPart.levelTitles[level]}
             </h2>
           </div>
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => setSelectedId(null)}
-            style={{ minHeight: isMobile ? 44 : 32, minWidth: isMobile ? 44 : 32, padding: "4px 10px", fontSize: 13 }}
-            aria-label="Close part panel"
-          >
-            ✕
-          </button>
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            {isSpeechSupported() && (
+              <button
+                type="button"
+                className={speaking ? "purple" : "ghost"}
+                onClick={() => {
+                  if (speaking) {
+                    stopSpeaking();
+                    setSpeaking(false);
+                  } else {
+                    const text = `${selectedPart.levelTitles[level]}. ${selectedPart[level]} What breaks: ${selectedPart.whatBreaks}`;
+                    setSpeaking(true);
+                    speakText(text, () => setSpeaking(false));
+                  }
+                }}
+                style={{ minHeight: isMobile ? 44 : 32, padding: "4px 10px", fontSize: 12 }}
+                title="Read part aloud"
+              >
+                {speaking ? "⏹ Stop" : "🔊 Read"}
+              </button>
+            )}
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setSelectedId(null)}
+              style={{ minHeight: isMobile ? 44 : 32, minWidth: isMobile ? 44 : 32, padding: "4px 10px", fontSize: 13 }}
+              aria-label="Close part panel"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Description adapted by Beginner / Intermediate / Expert */}
@@ -1924,15 +2713,32 @@ export default function ThreeDInspector({
               width: "100%",
               height: controlsCollapsed
                 ? isMobile
-                  ? "clamp(420px, 65vh, 600px)"
-                  : "clamp(470px, 68vh, 660px)"
+                  ? "clamp(430px, 66vh, 660px)"
+                  : "clamp(480px, 70vh, 680px)"
                 : isMobile
-                  ? "clamp(330px, 50vh, 460px)"
-                  : "clamp(380px, 54vh, 520px)",
+                  ? "clamp(380px, 56vh, 560px)"
+                  : "clamp(410px, 56vh, 560px)",
+              minHeight: isMobile ? "55vh" : undefined,
               overflow: "hidden",
             }}
           >
             <div ref={mountRef} style={{ position: "absolute", inset: 0 }} />
+
+            {/* Official W logo watermark — true transparent, opacity 1, drop-shadow glow only */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: 10,
+                right: 10,
+                zIndex: 47,
+                background: "transparent",
+                opacity: 1,
+                pointerEvents: "none",
+              }}
+            >
+              <WaveLogo size={30} />
+            </div>
 
             {/* ASSEMBLED MODE: Single Clean Surface Label (0% - 20% Explode, Smooth Fade) */}
             <button
@@ -2072,7 +2878,7 @@ export default function ThreeDInspector({
             )}
           </div>
 
-          {/* Non-Overlapping Docked Controls Footer */}
+          {/* Non-Overlapping Docked Controls Footer (Clean 4-Row Stack on Mobile <640px) */}
           {!controlsCollapsed && (
             <div
               className="vr-hud-panel"
@@ -2085,139 +2891,320 @@ export default function ThreeDInspector({
                 gap: 8,
               }}
             >
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                <button
-                  type="button"
-                  className={isExploded ? "gold" : "primary"}
-                  style={{
-                    width: isMobile ? "100%" : "auto",
-                    minHeight: isMobile ? 46 : 36,
-                    fontSize: isMobile ? 14 : 12,
-                    padding: "6px 14px",
-                  }}
-                  onClick={() => setExplodeTarget(isExploded ? 0 : 1)}
-                >
-                  {isExploded ? "🧩 Assemble Back Together" : "💥 Disassemble (Explode)"}
-                </button>
-
-                {deviceId === "cpu" && (
-                  <>
-                    <button
-                      type="button"
-                      className={powerProfile === "u-series" ? "success" : "ghost"}
-                      style={{ minHeight: isMobile ? 44 : 34, fontSize: 11.5, padding: "4px 9px" }}
-                      onClick={() => setPowerProfile("u-series")}
-                    >
-                      U-Series (15W Cool)
-                    </button>
-                    <button
-                      type="button"
-                      className={powerProfile === "h-series" ? "purple" : "ghost"}
-                      style={{ minHeight: isMobile ? 44 : 34, fontSize: 11.5, padding: "4px 9px" }}
-                      onClick={() => setPowerProfile("h-series")}
-                    >
-                      H/HX (Hot & Loud)
-                    </button>
-                  </>
-                )}
-
-                {(deviceId === "laptop" || deviceId === "cpu" || deviceId === "headphones" || deviceId === "speakers") && (
-                  <>
-                    <button
-                      type="button"
-                      className={finish === "gold" ? "gold" : "ghost"}
-                      style={{ minHeight: isMobile ? 44 : 34, fontSize: 11.5, padding: "4px 9px" }}
-                      onClick={() => setFinish("gold")}
-                    >
-                      Gold
-                    </button>
-                    <button
-                      type="button"
-                      className={finish === "silver" ? "primary" : "ghost"}
-                      style={{ minHeight: isMobile ? 44 : 34, fontSize: 11.5, padding: "4px 9px" }}
-                      onClick={() => setFinish("silver")}
-                    >
-                      Silver
-                    </button>
-                  </>
-                )}
-
-                <button
-                  type="button"
-                  className={autoRotate ? "purple" : "ghost"}
-                  style={{ minHeight: isMobile ? 44 : 34, fontSize: 11.5, padding: "4px 9px" }}
-                  onClick={() => setAutoRotate((v) => !v)}
-                >
-                  {autoRotate ? "Auto-Rotate: ON" : "Auto-Rotate: OFF"}
-                </button>
-
-                <button
-                  type="button"
-                  className={showLabels ? "primary" : "ghost"}
-                  style={{ minHeight: isMobile ? 44 : 34, fontSize: 11.5, padding: "4px 9px" }}
-                  onClick={() => setShowLabels((v) => !v)}
-                >
-                  {showLabels ? "Labels: ON" : "Labels: OFF"}
-                </button>
-
-                {isMobile && showLabels && !isAssembledMode && device.parts.length > 5 && (
+              {isMobile ? (
+                <>
+                  {/* Row 1: Full-width Disassemble / Assemble */}
                   <button
                     type="button"
-                    className={showAllMobileLabels ? "gold" : "ghost"}
-                    style={{ minHeight: 44, fontSize: 11.5, padding: "4px 9px" }}
-                    onClick={() => setShowAllMobileLabels((v) => !v)}
+                    className={isExploded ? "gold" : "primary"}
+                    style={{ width: "100%", minHeight: 46, fontSize: 14, padding: "8px 14px", fontWeight: 800 }}
+                    onClick={() => setExplodeTarget(isExploded ? 0 : 1)}
                   >
-                    {showAllMobileLabels ? "Labels: All" : `Show All (${device.parts.length})`}
+                    {isExploded ? "🧩 Assemble Back Together" : "💥 Disassemble (Explode)"}
                   </button>
-                )}
 
-                <button
-                  type="button"
-                  className="ghost"
-                  style={{ minHeight: isMobile ? 44 : 34, fontSize: 11.5, padding: "4px 9px" }}
-                  onClick={() => resetAllFnRef.current?.()}
-                >
-                  Reset View
-                </button>
+                  {/* Break It Mode Trigger */}
+                  <button
+                    type="button"
+                    className={brokenMode ? "gold" : "ghost"}
+                    style={{
+                      width: "100%",
+                      minHeight: 44,
+                      fontSize: 13,
+                      fontWeight: 800,
+                      borderColor: brokenMode ? "#22C55E" : "rgba(255, 59, 92, 0.65)",
+                      color: brokenMode ? "#0B1018" : "#FF8FA3",
+                      background: brokenMode ? "#4ADE80" : "rgba(255, 34, 68, 0.14)",
+                    }}
+                    onClick={() => {
+                      const next = !brokenMode;
+                      setBrokenMode(next);
+                      if (next) {
+                        setExplodeTarget(0.8);
+                        emitXPToasts(recordBreakItTested(deviceId));
+                      }
+                    }}
+                  >
+                    {brokenMode ? "✅ Fix It — Restore Part" : `⚡ Break It: ${breakScenario.actionLabel}`}
+                  </button>
 
-                <button
-                  type="button"
-                  className="ghost"
-                  style={{
-                    minHeight: isMobile ? 44 : 34,
-                    padding: "4px 10px",
-                    fontSize: 11.5,
-                    borderColor: "rgba(212, 175, 55, 0.45)",
-                    color: "#F3D778",
-                  }}
-                  onClick={() => setControlsCollapsed(true)}
-                >
-                  ▼ Hide Controls
-                </button>
-              </div>
+                  {/* Row 2: Auto-Rotate + Labels Toggle */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <button
+                      type="button"
+                      className={autoRotate ? "purple" : "ghost"}
+                      style={{ minHeight: 44, fontSize: 12.5, padding: "6px 10px" }}
+                      onClick={() => setAutoRotate((v) => !v)}
+                    >
+                      {autoRotate ? "Auto-Rotate: ON" : "Auto-Rotate: OFF"}
+                    </button>
+                    <button
+                      type="button"
+                      className={showLabels ? "primary" : "ghost"}
+                      style={{ minHeight: 44, fontSize: 13, fontWeight: 800, padding: "6px 10px" }}
+                      onClick={toggleShowLabels}
+                      aria-pressed={showLabels}
+                    >
+                      {showLabels ? "Labels: ON" : "Labels: OFF"}
+                    </button>
+                  </div>
 
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  fontSize: 12.5,
-                  color: "#B9CDE6",
-                  minHeight: 34,
-                }}
-              >
-                <span style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
-                  Explode {Math.round(explodeTarget * 100)}%
-                </span>
-                <input
-                  type="range"
-                  className="vr-explode-slider"
-                  min={0}
-                  max={100}
-                  value={Math.round(explodeTarget * 100)}
-                  onChange={(e) => setExplodeTarget(Number(e.target.value) / 100)}
-                />
-              </label>
+                  {/* Optional Mode / Finish / Mobile Label Expansion */}
+                  {(deviceId === "cpu" ||
+                    deviceId === "laptop" ||
+                    deviceId === "headphones" ||
+                    deviceId === "speakers" ||
+                    deviceId === "phone" ||
+                    (showLabels && !isAssembledMode && device.parts.length > 5)) && (
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {deviceId === "cpu" && (
+                        <>
+                          <button
+                            type="button"
+                            className={powerProfile === "u-series" ? "success" : "ghost"}
+                            style={{ flex: 1, minHeight: 44, fontSize: 11.5, padding: "4px 8px" }}
+                            onClick={() => setPowerProfile("u-series")}
+                          >
+                            U-Series (15W)
+                          </button>
+                          <button
+                            type="button"
+                            className={powerProfile === "h-series" ? "purple" : "ghost"}
+                            style={{ flex: 1, minHeight: 44, fontSize: 11.5, padding: "4px 8px" }}
+                            onClick={() => setPowerProfile("h-series")}
+                          >
+                            H/HX (Hot)
+                          </button>
+                        </>
+                      )}
+                      {(deviceId === "laptop" || deviceId === "cpu" || deviceId === "headphones" || deviceId === "speakers" || deviceId === "phone") && (
+                        <>
+                          <button
+                            type="button"
+                            className={finish === "gold" ? "gold" : "ghost"}
+                            style={{ flex: 1, minHeight: 44, fontSize: 12, padding: "4px 8px" }}
+                            onClick={() => setFinish("gold")}
+                          >
+                            Gold
+                          </button>
+                          <button
+                            type="button"
+                            className={finish === "silver" ? "primary" : "ghost"}
+                            style={{ flex: 1, minHeight: 44, fontSize: 12, padding: "4px 8px" }}
+                            onClick={() => setFinish("silver")}
+                          >
+                            Silver
+                          </button>
+                        </>
+                      )}
+                      {showLabels && !isAssembledMode && device.parts.length > 5 && (
+                        <button
+                          type="button"
+                          className={showAllMobileLabels ? "gold" : "ghost"}
+                          style={{ flex: 1, minHeight: 44, fontSize: 12, padding: "4px 8px" }}
+                          onClick={() => setShowAllMobileLabels((v) => !v)}
+                        >
+                          {showAllMobileLabels ? "All Labels" : `Show All (${device.parts.length})`}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Row 3: Full-Width Explode Slider w/ 28px Thumb */}
+                  <label
+                    style={{
+                      display: "grid",
+                      gap: 4,
+                      fontSize: 12.5,
+                      color: "#B9CDE6",
+                      width: "100%",
+                    }}
+                  >
+                    <span style={{ fontWeight: 700 }}>
+                      Explode {Math.round(explodeTarget * 100)}%
+                    </span>
+                    <input
+                      type="range"
+                      className="vr-explode-slider"
+                      style={{ width: "100%" }}
+                      min={0}
+                      max={100}
+                      value={Math.round(explodeTarget * 100)}
+                      onChange={(e) => setExplodeTarget(Number(e.target.value) / 100)}
+                    />
+                  </label>
+
+                  {/* Row 4: Reset View + Hide Controls */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <button
+                      type="button"
+                      className="ghost"
+                      style={{ minHeight: 44, fontSize: 12.5 }}
+                      onClick={() => resetAllFnRef.current?.()}
+                    >
+                      Reset View
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
+                      style={{
+                        minHeight: 44,
+                        fontSize: 12.5,
+                        borderColor: "rgba(212, 175, 55, 0.45)",
+                        color: "#F3D778",
+                      }}
+                      onClick={() => setControlsCollapsed(true)}
+                    >
+                      ▼ Hide Controls
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className={isExploded ? "gold" : "primary"}
+                      style={{ minHeight: 36, fontSize: 12, padding: "6px 14px" }}
+                      onClick={() => setExplodeTarget(isExploded ? 0 : 1)}
+                    >
+                      {isExploded ? "🧩 Assemble Back Together" : "💥 Disassemble (Explode)"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className={brokenMode ? "gold" : "ghost"}
+                      style={{
+                        minHeight: 36,
+                        fontSize: 12,
+                        fontWeight: 800,
+                        padding: "6px 12px",
+                        borderColor: brokenMode ? "#22C55E" : "rgba(255, 59, 92, 0.65)",
+                        color: brokenMode ? "#0B1018" : "#FF8FA3",
+                        background: brokenMode ? "#4ADE80" : "rgba(255, 34, 68, 0.14)",
+                      }}
+                      onClick={() => {
+                        const next = !brokenMode;
+                        setBrokenMode(next);
+                        if (next) {
+                          setExplodeTarget(0.8);
+                          emitXPToasts(recordBreakItTested(deviceId));
+                        }
+                      }}
+                    >
+                      {brokenMode ? "✅ Fix It — Restore Part" : `⚡ Break It: ${breakScenario.actionLabel}`}
+                    </button>
+
+                    {deviceId === "cpu" && (
+                      <>
+                        <button
+                          type="button"
+                          className={powerProfile === "u-series" ? "success" : "ghost"}
+                          style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                          onClick={() => setPowerProfile("u-series")}
+                        >
+                          U-Series (15W Cool)
+                        </button>
+                        <button
+                          type="button"
+                          className={powerProfile === "h-series" ? "purple" : "ghost"}
+                          style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                          onClick={() => setPowerProfile("h-series")}
+                        >
+                          H/HX (Hot & Loud)
+                        </button>
+                      </>
+                    )}
+
+                    {(deviceId === "laptop" || deviceId === "cpu" || deviceId === "headphones" || deviceId === "speakers" || deviceId === "phone") && (
+                      <>
+                        <button
+                          type="button"
+                          className={finish === "gold" ? "gold" : "ghost"}
+                          style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                          onClick={() => setFinish("gold")}
+                        >
+                          Gold
+                        </button>
+                        <button
+                          type="button"
+                          className={finish === "silver" ? "primary" : "ghost"}
+                          style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                          onClick={() => setFinish("silver")}
+                        >
+                          Silver
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      type="button"
+                      className={autoRotate ? "purple" : "ghost"}
+                      style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                      onClick={() => setAutoRotate((v) => !v)}
+                    >
+                      {autoRotate ? "Auto-Rotate: ON" : "Auto-Rotate: OFF"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className={showLabels ? "primary" : "ghost"}
+                      style={{ minHeight: 36, fontSize: 12, fontWeight: 800, padding: "5px 12px" }}
+                      onClick={toggleShowLabels}
+                      aria-pressed={showLabels}
+                    >
+                      {showLabels ? "Labels: ON" : "Labels: OFF"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="ghost"
+                      style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                      onClick={() => resetAllFnRef.current?.()}
+                    >
+                      Reset View
+                    </button>
+
+                    <button
+                      type="button"
+                      className="ghost"
+                      style={{
+                        minHeight: 34,
+                        padding: "4px 10px",
+                        fontSize: 11.5,
+                        borderColor: "rgba(212, 175, 55, 0.45)",
+                        color: "#F3D778",
+                      }}
+                      onClick={() => setControlsCollapsed(true)}
+                    >
+                      ▼ Hide Controls
+                    </button>
+                  </div>
+
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      fontSize: 12.5,
+                      color: "#B9CDE6",
+                      minHeight: 34,
+                    }}
+                  >
+                    <span style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
+                      Explode {Math.round(explodeTarget * 100)}%
+                    </span>
+                    <input
+                      type="range"
+                      className="vr-explode-slider"
+                      min={0}
+                      max={100}
+                      value={Math.round(explodeTarget * 100)}
+                      onChange={(e) => setExplodeTarget(Number(e.target.value) / 100)}
+                    />
+                  </label>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -2259,22 +3246,114 @@ export default function ThreeDInspector({
         </aside>
       )}
 
-      {/* Quick Part Selector Strip */}
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      {/* Quick Part Selector List — Scrollable full-width 44px rows on mobile so no label is ever cut off */}
+      <div
+        className={isMobile ? "card vr-hud-panel" : undefined}
+        style={
+          isMobile
+            ? {
+                display: "grid",
+                gap: 6,
+                padding: 10,
+                maxHeight: 240,
+                overflowY: "auto",
+                WebkitOverflowScrolling: "touch",
+              }
+            : { display: "flex", gap: 6, flexWrap: "wrap" }
+        }
+      >
+        {isMobile && (
+          <strong style={{ fontSize: 12, color: "#00F0FF", letterSpacing: "0.04em", textTransform: "uppercase" }}>
+            Parts List ({device.parts.length}) — Tap to Inspect
+          </strong>
+        )}
         {device.parts.map((part, i) => (
           <button
             key={part.id}
             type="button"
             className={selectedId === part.id ? "gold" : "ghost"}
             onClick={() => setSelectedId(part.id)}
-            style={{ minHeight: isMobile ? 44 : 34, fontSize: 12, padding: "4px 10px" }}
+            style={
+              isMobile
+                ? {
+                    width: "100%",
+                    minHeight: 44,
+                    justifyContent: "flex-start",
+                    textAlign: "left",
+                    fontSize: 13,
+                    padding: "8px 12px",
+                    whiteSpace: "normal",
+                    lineHeight: 1.3,
+                  }
+                : { minHeight: 34, fontSize: 12, padding: "4px 10px" }
+            }
           >
             {i + 1}. {part.shortLabel}
           </button>
         ))}
       </div>
 
-      {/* Optional CPU U-Series vs H/HX Lesson Banner */}
+      {/* Break It Mode Live Consequence Card */}
+      {brokenMode && (
+        <div
+          className="card vr-hud-panel"
+          style={{
+            borderColor: "#FF3B5C",
+            background: "linear-gradient(135deg, rgba(60, 8, 22, 0.94), rgba(14, 10, 26, 0.95))",
+            display: "grid",
+            gap: 10,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <div>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  padding: "3px 8px",
+                  borderRadius: 999,
+                  background: "rgba(255, 59, 92, 0.25)",
+                  color: "#FF9EB0",
+                  border: "1px solid rgba(255, 59, 92, 0.55)",
+                }}
+              >
+                {breakScenario.statusMetric}
+              </span>
+              <h3 style={{ margin: "6px 0 0", color: "#FFE4E8", fontSize: 16 }}>
+                ⚠️ {breakScenario.symptomTitle}
+              </h3>
+            </div>
+            <button
+              type="button"
+              style={{
+                minHeight: 40,
+                padding: "6px 16px",
+                borderRadius: 10,
+                fontWeight: 800,
+                fontSize: 13,
+                background: "#4ADE80",
+                color: "#08120B",
+                border: "none",
+                cursor: "pointer",
+              }}
+              onClick={() => setBrokenMode(false)}
+            >
+              ✅ Fix It Now
+            </button>
+          </div>
+          <p style={{ margin: 0, fontSize: 13, color: "#FCE8EE", lineHeight: 1.45 }}>
+            <strong>What happens:</strong> {breakScenario.whatHappens}
+          </p>
+          <p style={{ margin: 0, fontSize: 12.5, color: "#FDE68A", lineHeight: 1.45 }}>
+            <strong>Real-life Trinidad lesson:</strong> {breakScenario.realLifeLesson}
+          </p>
+          <p style={{ margin: 0, fontSize: 12, color: "#A7F3D0" }}>
+            <strong>Fix / Prevention:</strong> {breakScenario.fixTip}
+          </p>
+        </div>
+      )}
+
+      {/* Optional Lesson Banner */}
       {device.lessonBanner && (
         <div className="card vr-hud-panel" style={{ display: "grid", gap: 10 }}>
           <strong style={{ color: "#00F0FF", fontSize: 15 }}>{device.lessonBanner.title}</strong>

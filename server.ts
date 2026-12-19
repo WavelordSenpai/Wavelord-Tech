@@ -10,13 +10,55 @@ import {
   updateRoomNote,
 } from "./server/sever";
 import { handler as groqHandler } from "./netlify/functions/groq-chat";
+import { analyzeTechPhoto } from "./server/gemini";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer() {
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ limit: "12mb" }));
+
+  // Server-side multimodal hardware photo check using Gemini Interactions API
+  app.post("/api/photo-check", async (req, res) => {
+    try {
+      const { imageBase64, mimeType, note } = req.body || {};
+      if (!imageBase64 || typeof imageBase64 !== "string") {
+        return res.status(400).json({ error: "Please attach a photo to check." });
+      }
+      const allowedMime =
+        typeof mimeType === "string" && /^image\/(jpeg|jpg|png|webp)$/i.test(mimeType)
+          ? mimeType
+          : "image/jpeg";
+      const result = await analyzeTechPhoto(
+        imageBase64,
+        allowedMime,
+        typeof note === "string" ? note.slice(0, 400) : undefined
+      );
+      return res.json(result);
+    } catch (err: any) {
+      const status = Number(err?.status || err?.statusCode) || 500;
+      const rawMsg = String(err?.message || "Photo check failed.");
+      if (status === 403 || status === 400 && /API_KEY_INVALID|key/i.test(rawMsg)) {
+        return res.status(status).json({
+          error: "Gemini API key issue — please check Settings > Secrets on the server.",
+        });
+      }
+      if (status === 429) {
+        return res.status(429).json({
+          error: "Photo check quota reached right now — please wait a moment and try again.",
+        });
+      }
+      if (/GEMINI_API_KEY is not configured/i.test(rawMsg)) {
+        return res.status(503).json({
+          error: "Photo analyzer is not configured yet (missing server GEMINI_API_KEY).",
+        });
+      }
+      return res.status(500).json({
+        error: "Could not analyze photo right now. Please try again with a clear photo.",
+      });
+    }
+  });
 
   // Mirror Netlify rooms function locally & in Node runtime
   app.all(["/.netlify/functions/rooms", "/api/rooms"], (req, res) => {
@@ -67,8 +109,11 @@ async function startServer() {
   });
 
   // Mirror Netlify groq-chat function locally & in Node runtime
-  app.post(["/.netlify/functions/groq-chat", "/api/groq-chat"], async (req, res) => {
-    const result = await groqHandler({ body: JSON.stringify(req.body || {}) });
+  app.all(["/.netlify/functions/groq-chat", "/api/groq-chat"], async (req, res) => {
+    const result = await groqHandler({
+      httpMethod: req.method,
+      body: req.method === "OPTIONS" ? null : JSON.stringify(req.body || {}),
+    });
     res.status(result.statusCode).set(result.headers || {}).send(result.body);
   });
 

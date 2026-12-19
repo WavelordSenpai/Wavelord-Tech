@@ -1,5 +1,8 @@
 {
   "name": "Wavelord Tech",
   "description": "Wavelord Tech — Tap. Fix. Done. Cyber PC Health, Multi-Device Fix Library, Together Rooms, and AI Help.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

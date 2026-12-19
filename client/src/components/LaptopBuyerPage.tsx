@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Level } from "../../../shared/types";
+import { ScamDetector } from "./ScamDetector";
 
-type BuyerTab = "buyer" | "questions" | "seller";
+type BuyerTab = "buyer" | "questions" | "seller" | "scam";
 
 interface BuyerSpecItem {
   id: string;
@@ -339,11 +340,13 @@ export default function LaptopBuyerPage({
   setLevel,
   onBack,
   onOpen3DLaptop,
+  onOpenPhotoCheck,
 }: {
   level: Level;
   setLevel: (l: Level) => void;
   onBack: () => void;
   onOpen3DLaptop?: () => void;
+  onOpenPhotoCheck?: () => void;
 }) {
   const [tab, setTab] = useState<BuyerTab>("buyer");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -587,6 +590,26 @@ export default function LaptopBuyerPage({
         >
           3. Seller Proof Checklist
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "scam"}
+          onClick={() => setTab("scam")}
+          className={tab === "scam" ? "purple" : "ghost"}
+          style={{ flex: "1 1 160px", minHeight: 48 }}
+        >
+          4. Scam Detector
+        </button>
+        {onOpenPhotoCheck && (
+          <button
+            type="button"
+            onClick={onOpenPhotoCheck}
+            className="primary"
+            style={{ flex: "1 1 170px", minHeight: 48 }}
+          >
+            📸 Ask Buddy by Photo
+          </button>
+        )}
       </div>
 
       {/* ===================================================================== */}
@@ -947,6 +970,15 @@ export default function LaptopBuyerPage({
               ))}
             </div>
           </div>
+        </section>
+      )}
+
+      {/* ===================================================================== */}
+      {/* TAB 4: SCAM DETECTOR                                                  */}
+      {/* ===================================================================== */}
+      {tab === "scam" && (
+        <section>
+          <ScamDetector onOpenPhotoCheck={onOpenPhotoCheck} />
         </section>
       )}
 

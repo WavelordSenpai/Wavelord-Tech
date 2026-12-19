@@ -195,189 +195,235 @@ export function makeContactShadowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+const OFFICIAL_W_LOGO_PATH = "/assets/logo/wavelord-W-logo.png";
+
+let cachedLogoImg: HTMLImageElement | null = null;
+const logoListeners: Array<(img: HTMLImageElement) => void> = [];
+let logoLoading = false;
+
+export function onOfficialWLogoReady(cb: (img: HTMLImageElement) => void): void {
+  if (cachedLogoImg && cachedLogoImg.complete && cachedLogoImg.naturalWidth > 0) {
+    cb(cachedLogoImg);
+    return;
+  }
+  logoListeners.push(cb);
+  if (logoLoading || typeof Image === "undefined") return;
+  logoLoading = true;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    cachedLogoImg = img;
+    while (logoListeners.length) {
+      const fn = logoListeners.shift();
+      fn?.(img);
+    }
+  };
+  img.src = OFFICIAL_W_LOGO_PATH;
+}
+
+export function loadOfficialWLogoTexture(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const loader = new THREE.TextureLoader();
+  const tex = loader.load(OFFICIAL_W_LOGO_PATH);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
 export function makeMonitorScreenTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 512;
   const ctx = canvas.getContext("2d");
-  if (ctx) {
+  const tex = finalizeCanvasTexture(canvas, renderer);
+
+  const paint = (logoImg: HTMLImageElement | null) => {
+    if (!ctx) return;
     const bg = ctx.createLinearGradient(0, 0, 1024, 512);
     bg.addColorStop(0, "#050714");
-    bg.addColorStop(0.55, "#090E26");
-    bg.addColorStop(1, "#120726");
+    bg.addColorStop(0.5, "#07091B");
+    bg.addColorStop(1, "#120620");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 1024, 512);
 
-    // Subtle hex/circuit backdrop on right half
-    ctx.strokeStyle = "rgba(0, 240, 255, 0.08)";
+    // Subtle circuit grid backdrop
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.08)";
     ctx.lineWidth = 1.5;
-    for (let x = 350; x <= 1024; x += 48) {
-      for (let y = 32; y <= 512; y += 48) {
-        ctx.strokeRect(x, y, 28, 28);
+    for (let x = 240; x <= 784; x += 48) {
+      for (let y = 32; y <= 490; y += 48) {
+        ctx.strokeRect(x, y, 26, 26);
       }
     }
 
+    // Center ambient cyan-left / magenta-right halo matching room reference
+    const haloL = ctx.createRadialGradient(455, 256, 12, 455, 256, 210);
+    haloL.addColorStop(0, "rgba(0, 229, 255, 0.28)");
+    haloL.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = haloL;
+    ctx.fillRect(210, 30, 520, 450);
+
+    const haloR = ctx.createRadialGradient(585, 256, 12, 585, 256, 210);
+    haloR.addColorStop(0, "rgba(255, 20, 147, 0.26)");
+    haloR.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = haloR;
+    ctx.fillRect(290, 30, 520, 450);
+
     // Top IDE titlebar
-    ctx.fillStyle = "#0B1028";
-    ctx.fillRect(0, 0, 1024, 30);
+    ctx.fillStyle = "#090D22";
+    ctx.fillRect(0, 0, 1024, 28);
     ctx.fillStyle = "#8A9AB5";
-    ctx.font = "14px monospace";
-    ctx.fillText("wavelord-tech — terminal — zsh   |   PC HEALTH SUITE READY", 22, 20);
+    ctx.font = "13px monospace";
+    ctx.fillText("wavelord-tech — terminal — zsh   |   PC HEALTH SUITE READY", 18, 19);
 
-    // Left panel: authentic code & diagnostic terminal
-    ctx.fillStyle = "rgba(4, 6, 16, 0.92)";
-    ctx.fillRect(14, 38, 340, 456);
-    ctx.strokeStyle = "rgba(0, 240, 255, 0.35)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(14, 38, 340, 456);
+    // Left terminal code panel (matching VR room reference Image 2)
+    ctx.fillStyle = "rgba(4, 6, 16, 0.9)";
+    ctx.fillRect(12, 34, 228, 464);
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(12, 34, 228, 464);
 
-    const termLines = [
-      { text: "$ wavelord --init", color: "#00F0FF" },
-      { text: "[ OK ] system core online", color: "#00FF88" },
-      { text: "[ OK ] neural interface ready", color: "#00FF88" },
-      { text: "[ OK ] 15W U-series cool check", color: "#00F0FF" },
-      { text: "[ OK ] 2x8GB DDR4 Counter Space", color: "#B78AFF" },
-      { text: "[ OK ] 512GB NVMe SMART 99%", color: "#00F0FF" },
-      { text: "[ OK ] 50Wh Battery Gas Tank", color: "#D4AF37" },
+    const leftLines = [
+      { text: "$ wavelord --init", color: "#00E5FF" },
+      { text: "[OK] core online", color: "#00FF88" },
+      { text: "[OK] neural link", color: "#00FF88" },
+      { text: "[OK] 15W U-series", color: "#00E5FF" },
+      { text: "[OK] 2x8GB DDR4", color: "#B78AFF" },
+      { text: "[OK] 512GB NVMe", color: "#00E5FF" },
+      { text: "[OK] 50Wh battery", color: "#FF66C4" },
       { text: " ", color: "#FFFFFF" },
-      { text: "> powercfg /batteryreport", color: "#E8F6FF" },
-      { text: "> dism /scanhealth", color: "#B78AFF" },
-      { text: "> ipconfig /flushdns", color: "#00FF88" },
+      { text: "> batteryreport", color: "#E8F6FF" },
+      { text: "> dism /scan", color: "#B78AFF" },
+      { text: "> flushdns", color: "#00FF88" },
       { text: " ", color: "#FFFFFF" },
-      { text: "./wavelord --status", color: "#00F0FF" },
-      { text: "> build v2.4 // stable", color: "#FF2D95" },
-      { text: "CLICK MONITOR -> PC HEALTH", color: "#D4AF37" },
+      { text: "./status --ok", color: "#00E5FF" },
+      { text: "v2.4 // stable", color: "#FF2D95" },
     ];
-
-    ctx.font = "15px monospace";
-    termLines.forEach((line, idx) => {
+    ctx.font = "13px monospace";
+    leftLines.forEach((line, idx) => {
       ctx.fillStyle = line.color;
-      ctx.fillText(line.text, 28, 72 + idx * 27);
+      ctx.fillText(line.text, 22, 62 + idx * 29);
     });
 
-    // Center-right hero: glowing cyan -> magenta radial halo + big 3D-styled Wave W
-    const halo = ctx.createRadialGradient(670, 250, 20, 670, 250, 240);
-    halo.addColorStop(0, "rgba(0, 240, 255, 0.34)");
-    halo.addColorStop(0.5, "rgba(180, 40, 255, 0.22)");
-    halo.addColorStop(1, "rgba(5, 7, 20, 0)");
-    ctx.fillStyle = halo;
-    ctx.fillRect(360, 40, 640, 440);
+    // Right compact code sidebar (matching VR room reference Image 2)
+    ctx.fillStyle = "rgba(8, 5, 20, 0.88)";
+    ctx.fillRect(796, 34, 216, 464);
+    ctx.strokeStyle = "rgba(255, 20, 147, 0.32)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(796, 34, 216, 464);
 
-    // Big Metallic Neon Wave-W matching unified Wavelord Tech emblem
-    const wGrad = ctx.createLinearGradient(470, 360, 870, 140);
-    wGrad.addColorStop(0, "#00F0FF");
-    wGrad.addColorStop(0.52, "#7B2CFF");
-    wGrad.addColorStop(1, "#D4AF37");
+    const rightLines = [
+      { text: "SYSTEM GRAPH", color: "#FF66C4" },
+      { text: "CPU: 14% COOL", color: "#00E5FF" },
+      { text: "RAM: 6.2/16GB", color: "#B78AFF" },
+      { text: "SSD: SMART 99%", color: "#00FF88" },
+      { text: "FAN: 1820 RPM", color: "#00E5FF" },
+      { text: " ", color: "#FFFFFF" },
+      { text: "mod/diagnostics", color: "#FF2D95" },
+      { text: "mod/3d-inspector", color: "#00E5FF" },
+      { text: "mod/vr-room", color: "#B78AFF" },
+      { text: "mod/wavebuddy", color: "#00FF88" },
+    ];
+    ctx.font = "12.5px monospace";
+    rightLines.forEach((line, idx) => {
+      ctx.fillStyle = line.color;
+      ctx.fillText(line.text, 808, 64 + idx * 32);
+    });
 
-    ctx.save();
-    ctx.shadowColor = "#00F0FF";
-    ctx.shadowBlur = 24;
-    ctx.strokeStyle = wGrad;
-    ctx.lineWidth = 24;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(476, 198);
-    ctx.bezierCurveTo(504, 162, 524, 232, 552, 338);
-    ctx.bezierCurveTo(558, 364, 578, 364, 588, 338);
-    ctx.lineTo(646, 206);
-    ctx.bezierCurveTo(652, 190, 662, 190, 668, 206);
-    ctx.lineTo(726, 338);
-    ctx.bezierCurveTo(736, 364, 756, 364, 762, 338);
-    ctx.bezierCurveTo(786, 236, 808, 178, 854, 146);
-    ctx.stroke();
+    // Exact official W logo dead-center on monitor
+    if (logoImg) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const size = 470;
+      ctx.drawImage(logoImg, 512 - size / 2, 252 - size / 2, size, size);
+      ctx.restore();
+    }
 
-    // Inner bright core stroke
-    const crestGrad = ctx.createLinearGradient(476, 200, 854, 146);
-    crestGrad.addColorStop(0, "#A6FAFF");
-    crestGrad.addColorStop(0.55, "#C8A2FF");
-    crestGrad.addColorStop(1, "#FFE89E");
-    ctx.shadowColor = "#7B2CFF";
-    ctx.shadowBlur = 14;
-    ctx.strokeStyle = crestGrad;
-    ctx.lineWidth = 6.5;
-    ctx.beginPath();
-    ctx.moveTo(480, 196);
-    ctx.bezierCurveTo(505, 165, 524, 233, 552, 336);
-    ctx.bezierCurveTo(558, 360, 578, 360, 588, 336);
-    ctx.lineTo(646, 206);
-    ctx.bezierCurveTo(652, 192, 662, 192, 668, 206);
-    ctx.lineTo(726, 336);
-    ctx.bezierCurveTo(736, 360, 756, 360, 762, 336);
-    ctx.bezierCurveTo(786, 238, 808, 180, 852, 148);
-    ctx.stroke();
-
-    // Gold wave crest spark
-    ctx.shadowColor = "#D4AF37";
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = "#D4AF37";
-    ctx.beginPath();
-    ctx.arc(854, 146, 13, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Subtle bottom cyber wave ripple
-    ctx.shadowBlur = 8;
-    ctx.strokeStyle = wGrad;
-    ctx.globalAlpha = 0.5;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(468, 382);
-    ctx.bezierCurveTo(540, 342, 608, 416, 666, 372);
-    ctx.bezierCurveTo(724, 328, 792, 398, 862, 348);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.fillStyle = "#8A9AB5";
-    ctx.font = "bold 15px monospace";
+    ctx.fillStyle = "#9BAFD0";
+    ctx.font = "bold 13px monospace";
     ctx.textAlign = "center";
-    ctx.fillText("WAVELORD TECH • ROYAL CYBER VR BATTLESTATION", 668, 434);
+    ctx.fillText("WAVELORD TECH  •  TAP MONITOR FOR 3D INSPECTOR", 512, 480);
     ctx.textAlign = "left";
-  }
-  return finalizeCanvasTexture(canvas, renderer);
+    tex.needsUpdate = true;
+  };
+
+  paint(cachedLogoImg);
+  onOfficialWLogoReady(paint);
+  return tex;
 }
 
 export function makeWEmblemTileTexture(
   renderer: THREE.WebGLRenderer,
-  bgColor = "#0A0E22",
-  accentA = "#00F0FF",
-  accentB = "#D4AF37",
+  bgColor = "#050610",
+  accentA = "#00E5FF",
+  accentB = "#FF1493",
 ): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext("2d");
-  if (ctx) {
+  const tex = finalizeCanvasTexture(canvas, renderer);
+
+  const paint = (logoImg: HTMLImageElement | null) => {
+    if (!ctx) return;
     ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = accentA;
-    ctx.lineWidth = 8;
-    ctx.strokeRect(12, 12, 232, 232);
+    ctx.fillRect(0, 0, 512, 512);
 
-    const g = ctx.createLinearGradient(36, 184, 220, 68);
-    g.addColorStop(0, accentA);
-    g.addColorStop(0.52, "#7B2CFF");
-    g.addColorStop(1, accentB);
-    ctx.strokeStyle = g;
-    ctx.lineWidth = 20;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(42, 94);
-    ctx.bezierCurveTo(56, 76, 66, 110, 80, 173);
-    ctx.bezierCurveTo(83, 186, 92, 186, 97, 174);
-    ctx.lineTo(123, 105);
-    ctx.bezierCurveTo(126, 97, 130, 97, 133, 105);
-    ctx.lineTo(159, 174);
-    ctx.bezierCurveTo(164, 186, 173, 186, 176, 173);
-    ctx.bezierCurveTo(188, 116, 198, 83, 220, 68);
-    ctx.stroke();
+    // Subtle dual-color border matching cyan left -> magenta right
+    const borderGrad = ctx.createLinearGradient(0, 0, 512, 512);
+    borderGrad.addColorStop(0, accentA);
+    borderGrad.addColorStop(0.5, "#8B2CFF");
+    borderGrad.addColorStop(1, accentB);
+    ctx.strokeStyle = borderGrad;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(10, 10, 492, 492);
 
-    ctx.fillStyle = "#D4AF37";
-    ctx.beginPath();
-    ctx.arc(220, 68, 9, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  return finalizeCanvasTexture(canvas, renderer);
+    if (logoImg) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.drawImage(logoImg, 24, 24, 464, 464);
+      ctx.restore();
+    }
+    tex.needsUpdate = true;
+  };
+
+  paint(cachedLogoImg);
+  onOfficialWLogoReady(paint);
+  return tex;
+}
+
+export function makeWMugTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  const tex = finalizeCanvasTexture(canvas, renderer);
+
+  const paint = (logoImg: HTMLImageElement | null) => {
+    if (!ctx) return;
+    ctx.fillStyle = "#08090F";
+    ctx.fillRect(0, 0, 1024, 512);
+    // Subtle rim shine
+    const rim = ctx.createLinearGradient(0, 0, 0, 48);
+    rim.addColorStop(0, "rgba(0,229,255,0.22)");
+    rim.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rim;
+    ctx.fillRect(0, 0, 1024, 48);
+
+    if (logoImg) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      // Place logo centered on front + mirrored on back so it shows from any angle
+      ctx.drawImage(logoImg, 256 - 170, 256 - 170, 340, 340);
+      ctx.drawImage(logoImg, 768 - 170, 256 - 170, 340, 340);
+      ctx.restore();
+    }
+    tex.needsUpdate = true;
+  };
+
+  paint(cachedLogoImg);
+  onOfficialWLogoReady(paint);
+  return tex;
 }
 
 export function makeHexWallTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
@@ -386,9 +432,9 @@ export function makeHexWallTexture(renderer: THREE.WebGLRenderer): THREE.CanvasT
   canvas.height = 512;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#060816";
+    ctx.fillStyle = "#050712";
     ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = "rgba(0, 240, 255, 0.14)";
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.11)";
     ctx.lineWidth = 2;
 
     const r = 46;
@@ -428,58 +474,60 @@ export function makePosterTexture(
   canvas.width = 512;
   canvas.height = 640;
   const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = "#07091D";
+  const tex = finalizeCanvasTexture(canvas, renderer);
+
+  const paint = (logoImg: HTMLImageElement | null) => {
+    if (!ctx) return;
+    ctx.fillStyle = "#050610";
     ctx.fillRect(0, 0, 512, 640);
-    ctx.strokeStyle = accent;
+
+    // Circuit lines matching top-right framed poster in Image 2
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.18)";
+    ctx.lineWidth = 2;
+    for (let y = 80; y < 560; y += 64) {
+      ctx.beginPath();
+      ctx.moveTo(28, y);
+      ctx.lineTo(140, y);
+      ctx.lineTo(180, y + 28);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(484, y);
+      ctx.lineTo(372, y);
+      ctx.lineTo(332, y + 28);
+      ctx.stroke();
+    }
+
+    // Dual neon border
+    const frameGrad = ctx.createLinearGradient(0, 0, 512, 640);
+    frameGrad.addColorStop(0, accent);
+    frameGrad.addColorStop(0.5, "#8B2CFF");
+    frameGrad.addColorStop(1, "#FF1493");
+    ctx.strokeStyle = frameGrad;
     ctx.lineWidth = 10;
-    ctx.strokeRect(20, 20, 472, 600);
+    ctx.strokeRect(18, 18, 476, 604);
 
-    // Unified sculpted Wave-W crest
-    const pGrad = ctx.createLinearGradient(96, 360, 420, 140);
-    pGrad.addColorStop(0, "#00F0FF");
-    pGrad.addColorStop(0.52, "#7B2CFF");
-    pGrad.addColorStop(1, "#D4AF37");
-
-    ctx.save();
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 22;
-    ctx.strokeStyle = pGrad;
-    ctx.lineWidth = 26;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(96, 206);
-    ctx.bezierCurveTo(124, 170, 144, 240, 168, 344);
-    ctx.bezierCurveTo(174, 368, 192, 368, 200, 344);
-    ctx.lineTo(248, 214);
-    ctx.bezierCurveTo(254, 198, 260, 198, 266, 214);
-    ctx.lineTo(314, 344);
-    ctx.bezierCurveTo(322, 368, 340, 368, 346, 344);
-    ctx.bezierCurveTo(368, 242, 386, 184, 422, 152);
-    ctx.stroke();
-
-    ctx.shadowBlur = 10;
-    ctx.strokeStyle = "#E8F6FF";
-    ctx.lineWidth = 7;
-    ctx.stroke();
-
-    ctx.fillStyle = "#D4AF37";
-    ctx.beginPath();
-    ctx.arc(422, 152, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    if (logoImg) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.drawImage(logoImg, 36, 60, 440, 440);
+      ctx.restore();
+    }
 
     ctx.fillStyle = "#E8F6FF";
     ctx.textAlign = "center";
-    ctx.font = "bold 38px system-ui, sans-serif";
-    ctx.fillText(title, 256, 488);
+    ctx.font = "bold 36px system-ui, sans-serif";
+    ctx.fillText(title, 256, 534);
 
-    ctx.fillStyle = accent;
-    ctx.font = "bold 22px monospace";
-    ctx.fillText(subtitle, 256, 536);
-  }
-  return finalizeCanvasTexture(canvas, renderer);
+    ctx.fillStyle = "#FF66C4";
+    ctx.font = "bold 20px monospace";
+    ctx.fillText(subtitle, 256, 578);
+    ctx.textAlign = "left";
+    tex.needsUpdate = true;
+  };
+
+  paint(cachedLogoImg);
+  onOfficialWLogoReady(paint);
+  return tex;
 }
 
 export function makeLaptopScreenTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
@@ -782,6 +830,222 @@ export function makeMonitor24Texture(renderer: THREE.WebGLRenderer): THREE.Canva
   return finalizeCanvasTexture(canvas, renderer);
 }
 
+export function makePhoneScreenTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 1024;
+  const ctx = canvas.getContext("2d");
+  const tex = finalizeCanvasTexture(canvas, renderer);
+
+  const paint = (logoImg: HTMLImageElement | null) => {
+    if (!ctx) return;
+    const bg = ctx.createLinearGradient(0, 0, 512, 1024);
+    bg.addColorStop(0, "#050718");
+    bg.addColorStop(0.5, "#0B1030");
+    bg.addColorStop(1, "#1C0830");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 1024);
+
+    // Status bar (Android Galaxy style)
+    ctx.fillStyle = "#CFEFFF";
+    ctx.font = "bold 22px system-ui, sans-serif";
+    ctx.fillText("9:41", 30, 54);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#00FF88";
+    ctx.fillText("5G  92%", 482, 54);
+    ctx.textAlign = "center";
+
+    // Punch-hole selfie camera at top center
+    ctx.fillStyle = "#020308";
+    ctx.beginPath();
+    ctx.arc(256, 46, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Subtle W halo
+    const glowL = ctx.createRadialGradient(210, 410, 12, 210, 410, 190);
+    glowL.addColorStop(0, "rgba(0, 229, 255, 0.3)");
+    glowL.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glowL;
+    ctx.fillRect(0, 190, 512, 440);
+
+    const glowR = ctx.createRadialGradient(310, 410, 12, 310, 410, 190);
+    glowR.addColorStop(0, "rgba(255, 20, 147, 0.25)");
+    glowR.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glowR;
+    ctx.fillRect(0, 190, 512, 440);
+
+    if (logoImg) {
+      ctx.drawImage(logoImg, 86, 250, 340, 340);
+    }
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 46px system-ui, sans-serif";
+    ctx.fillText("WAVELORD", 256, 650);
+    ctx.fillStyle = "#00F0FF";
+    ctx.font = "bold 24px monospace";
+    ctx.fillText("GALAXY ANDROID 14 • AMOLED", 256, 694);
+
+    // Quick spec tiles at bottom
+    const chips = [
+      { label: "SoC: Snapdragon / Exynos", col: "#00F0FF", y: 748 },
+      { label: "5000mAh Li-Ion Gas Tank", col: "#00FF88", y: 804 },
+      { label: "RAM + UFS Storage + 5G", col: "#D4AF37", y: 860 },
+    ];
+    for (const c of chips) {
+      ctx.fillStyle = "rgba(8, 12, 30, 0.86)";
+      ctx.fillRect(46, c.y, 420, 44);
+      ctx.strokeStyle = c.col;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(46, c.y, 420, 44);
+      ctx.fillStyle = c.col;
+      ctx.font = "bold 20px monospace";
+      ctx.fillText(c.label, 256, c.y + 29);
+    }
+
+    // Android gesture pill bar
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.fillRect(184, 974, 144, 8);
+    ctx.textAlign = "left";
+    tex.needsUpdate = true;
+  };
+
+  paint(cachedLogoImg);
+  onOfficialWLogoReady(paint);
+  return tex;
+}
+
+/**
+ * Breathable dark black denim twill weave texture (for Wavelord Gaming Chair).
+ * Subtle diagonal warp/weft grain so fabric reads tactile and authentic under light.
+ */
+export function makeDenimFabricTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#14171f";
+    ctx.fillRect(0, 0, 512, 512);
+    // Diagonal denim twill ridges
+    for (let i = -512; i < 1024; i += 6) {
+      ctx.strokeStyle = i % 12 === 0 ? "rgba(42, 50, 68, 0.34)" : "rgba(8, 10, 14, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + 512, 512);
+      ctx.stroke();
+    }
+    // Fine horizontal weft fibers
+    for (let y = 0; y < 512; y += 8) {
+      ctx.fillStyle = y % 16 === 0 ? "rgba(58, 68, 90, 0.14)" : "rgba(0, 0, 0, 0.18)";
+      ctx.fillRect(0, y, 512, 2);
+    }
+    // Subtle micro-grain speckles for authentic matte denim weave
+    for (let n = 0; n < 3200; n++) {
+      const gx = (n * 73) % 512;
+      const gy = (n * 197 + ((n >> 3) * 11)) % 512;
+      ctx.fillStyle = n % 3 === 0 ? "rgba(95, 110, 138, 0.14)" : "rgba(0, 0, 0, 0.16)";
+      ctx.fillRect(gx, gy, 2, 2);
+    }
+  }
+  const tex = finalizeCanvasTexture(canvas, renderer);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.5, 2.5);
+  return tex;
+}
+
+/**
+ * Fine woven speaker acoustic mesh grille texture.
+ */
+export function makeSpeakerGrilleTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#12151e";
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = "#040508";
+    for (let y = 4; y < 256; y += 10) {
+      const offset = (Math.floor(y / 10) % 2) * 5;
+      for (let x = 4; x < 256; x += 10) {
+        ctx.beginPath();
+        ctx.arc((x + offset) % 256, y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  const tex = finalizeCanvasTexture(canvas, renderer);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 3);
+  return tex;
+}
+
+/**
+ * Gradient cyan -> purple -> magenta embroidered trim strip texture for chair piping/stitching.
+ */
+export function makeCyberStitchTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 512, 0);
+    grad.addColorStop(0, "#00F0FF");
+    grad.addColorStop(0.5, "#7B2CFF");
+    grad.addColorStop(1, "#FF1493");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 64);
+    // Dashed stitch marks
+    ctx.fillStyle = "rgba(8, 10, 18, 0.55)";
+    for (let x = 0; x < 512; x += 24) {
+      ctx.fillRect(x, 0, 7, 64);
+    }
+  }
+  return finalizeCanvasTexture(canvas, renderer);
+}
+
+/**
+ * True-transparent embroidered W logo decal texture (zero box, zero grey wash).
+ */
+export function makeTransparentWDecalTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+  const paint = (logoImg: HTMLImageElement | null) => {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 512, 512);
+    if (logoImg) {
+      // Layer soft neon glow directly into alpha canvas so W pops on dark denim
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 229, 255, 0.72)";
+      ctx.shadowBlur = 18;
+      ctx.drawImage(logoImg, 24, 24, 464, 464);
+      ctx.shadowColor = "rgba(255, 20, 147, 0.48)";
+      ctx.shadowBlur = 10;
+      ctx.drawImage(logoImg, 24, 24, 464, 464);
+      ctx.restore();
+    }
+    tex.needsUpdate = true;
+  };
+
+  paint(cachedLogoImg);
+  onOfficialWLogoReady(paint);
+  return tex;
+}
+
 export interface ProjectedLabelItem {
   id: string;
   rawX: number;
@@ -799,54 +1063,68 @@ export interface ClampedLabelPosition {
   visible: boolean;
 }
 
+export interface LabelClampBounds {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+  minSpacing?: number;
+}
+
 /**
- * Projects, clamps with 12px+ edge safety margins, and vertically de-collides labels
- * so two labels never overlap or sit on the same Y coordinate.
+ * Projects, clamps with 16px+ horizontal safety margins & safe top/bottom bounds,
+ * and vertically de-collides labels by 44px so two labels never overlap.
  */
 export function layoutClampedLabels(
   items: ProjectedLabelItem[],
   width: number,
   height: number,
+  bounds?: LabelClampBounds,
 ): Record<string, ClampedLabelPosition> {
   const result: Record<string, ClampedLabelPosition> = {};
-  const minY = 34;
-  const maxY = Math.max(96, height - 34);
+  const padLeft = bounds?.left ?? 16;
+  const padRight = bounds?.right ?? 16;
+  const topBound = bounds?.top ?? 38;
+  const bottomBound = bounds?.bottom ?? 38;
+  const minSpacing = bounds?.minSpacing ?? 44;
+
+  const minY = Math.min(topBound, Math.max(24, height * 0.25));
+  const maxY = Math.max(minY + 12, height - Math.min(bottomBound, Math.max(24, height * 0.28)));
 
   const visibleItems = items
     .filter((it) => it.visible)
     .map((it) => {
-      const safeHalf = Math.min(it.halfWidth, Math.max(56, width * 0.42));
-      const padX = Math.min(width / 2 - 4, Math.max(safeHalf + 16, 92));
-      const minX = Math.min(padX, width - padX);
-      const maxX = Math.max(padX, width - padX);
+      const safeHalf = Math.min(it.halfWidth, Math.max(54, width * 0.38));
+      const minX = Math.min(width / 2 - 4, padLeft + safeHalf);
+      const maxX = Math.max(width / 2 + 4, width - padRight - safeHalf);
       return {
         id: it.id,
         anchorX: it.rawX,
         anchorY: it.rawY,
-        x: Math.min(Math.max(it.rawX, minX), maxX),
+        x: Math.min(Math.max(it.rawX, Math.min(minX, maxX)), Math.max(minX, maxX)),
         y: Math.min(Math.max(it.rawY, minY), maxY),
         visible: true,
       };
     })
     .sort((a, b) => a.y - b.y);
 
-  // Forward pass: enforce minimum 40px vertical spacing whenever within 36px
+  // Forward pass: auto-push down by minSpacing (default 44px) on collision
   for (let i = 1; i < visibleItems.length; i++) {
     const prev = visibleItems[i - 1];
     const curr = visibleItems[i];
-    if (Math.abs(curr.y - prev.y) < 36) {
-      curr.y = prev.y + 40;
+    if (curr.y - prev.y < minSpacing) {
+      curr.y = prev.y + minSpacing;
     }
   }
 
-  // Backward pass if pushed past maxY so bottom labels stay inside safe zone without colliding
+  // Backward pass if pushed past maxY so bottom labels stay cleanly inside safe zone
   if (visibleItems.length > 0 && visibleItems[visibleItems.length - 1].y > maxY) {
     visibleItems[visibleItems.length - 1].y = maxY;
     for (let i = visibleItems.length - 2; i >= 0; i--) {
       const below = visibleItems[i + 1];
       const curr = visibleItems[i];
-      if (below.y - curr.y < 36) {
-        curr.y = Math.max(minY, below.y - 40);
+      if (below.y - curr.y < minSpacing) {
+        curr.y = Math.max(minY, below.y - minSpacing);
       }
     }
   }

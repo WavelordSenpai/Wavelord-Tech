@@ -1,4 +1,5 @@
 import type { Level } from "../../../shared/types";
+import { EXTRA_DEVICES_3D, type ExtraDevice3DId } from "./devices3dExtra";
 
 export type Device3DId =
   | "laptop"
@@ -7,7 +8,10 @@ export type Device3DId =
   | "mouse"
   | "monitor"
   | "headphones"
-  | "speakers";
+  | "speakers"
+  | "phone"
+  | "chair"
+  | ExtraDevice3DId;
 
 export type ThreeFinish = "silver" | "gold";
 export type CpuPowerProfile = "u-series" | "h-series";
@@ -1524,6 +1528,598 @@ export const DEVICES_3D: Record<Device3DId, Device3DMeta> = {
       },
     ],
   },
+  phone: {
+    id: "phone",
+    route: "/3d-phone",
+    name: "Exploded Android Phone",
+    navLabel: "Phone",
+    subtitle: "Samsung Galaxy A/S Style • AMOLED • 5000mAh • Snapdragon/Exynos SoC • 5G • USB-C",
+    badge: "8th Device • Modern Android",
+    surfaceLabels: {
+      beginner: "Android Phone — Bright AMOLED screen + big 5000mAh battery",
+      intermediate: "Galaxy Android — AMOLED • 5000mAh • SoC + RAM + UFS",
+      expert: "Android Slab — LTPO/AMOLED • SoC/LPDDR/UFS • NFC + 5G mmWave",
+    },
+    lessonBanner: {
+      title: "Phone Kitchen Analogy (Same as Your Laptop!)",
+      points: [
+        {
+          label: "SoC = The Cook",
+          detail: "Snapdragon or Exynos chip that runs every app, game, camera photo, and 5G call in one tiny package.",
+          accent: "#00F0FF",
+        },
+        {
+          label: "RAM = Counter Space",
+          detail: "6–12GB LPDDR keeps WhatsApp, Chrome, TradingView, and cameras open without reloading.",
+          accent: "#D4AF37",
+        },
+        {
+          label: "Storage = Cupboard",
+          detail: "128–256GB UFS flash holds apps, videos, and photos permanently — super fast vs old eMMC.",
+          accent: "#B78AFF",
+        },
+        {
+          label: "Battery = Gas Tank",
+          detail: "~5000mAh Li-Ion pack powers the bright AMOLED screen all day. Heat & deep 0% drains age it.",
+          accent: "#00FF88",
+        },
+      ],
+    },
+    parts: [
+      {
+        id: "screen",
+        shortLabel: "AMOLED Display",
+        calloutOffset: [0, 0.25, 0.14],
+        calloutExplode: [0, 0.35, 1.38],
+        accent: "#00F0FF",
+        levelLabels: {
+          beginner: "AMOLED Screen — Bright colors & deep blacks",
+          intermediate: "6.6\" FHD+ AMOLED + Gorilla Glass",
+          expert: "FHD+ 120Hz AMOLED • Digitizer + In-Display FP",
+        },
+        levelTitles: {
+          beginner: "Front AMOLED Screen & Touch Glass (The Window)",
+          intermediate: "FHD+ AMOLED Display Panel + Touch Digitizer",
+          expert: "OLED Active-Matrix Display Assembly + Capacitive Digitizer",
+        },
+        categoryBadge: "Front Layer • Display",
+        beginner:
+          "Each tiny pixel lights itself up, so black pixels actually turn OFF to save battery and look super sharp outdoors.",
+        intermediate:
+          "6.6\" AMOLED glass fused to the touch digitizer and optical fingerprint sensor underneath the screen.",
+        expert:
+          "1080×2340 OLED panel bonded via OCA adhesive to cover glass, driven by 120Hz DDIC over MIPI DSI.",
+        whatItIs: "Tempered cover glass, touch sensor grid, and self-lit AMOLED pixel matrix.",
+        whatBreaks: "Drops crack glass or cause green vertical lines; static images at max brightness can burn in.",
+        howToCheck: "Inspect white screen for yellow tint, pink burn-in ghosting, or dead touch zones.",
+        traditionalVsModern: "AMOLED beats basic LCD with true blacks, better outdoor visibility, and lower dark-mode power draw.",
+        expertSpecs: "Interface: MIPI DSI • Refresh: 60–120Hz • Protection: Gorilla Glass",
+      },
+      {
+        id: "frontcam",
+        shortLabel: "Front Cam + Earpiece",
+        calloutOffset: [0, 0.88, 0.08],
+        calloutExplode: [0.35, 1.05, 0.92],
+        accent: "#D4AF37",
+        levelLabels: {
+          beginner: "Selfie Cam & Earpiece — Calls & face unlock",
+          intermediate: "Punch-Hole Selfie Camera + Earpiece Speaker",
+          expert: "12–32MP FF/AF Front Sensor + Upper Ear Driver",
+        },
+        levelTitles: {
+          beginner: "Front Camera + Earpiece Speaker (Top Punch-Hole)",
+          intermediate: "Selfie Camera Module + Top Call Earpiece",
+          expert: "MIPI CSI-2 Front Sensor + Micro-Acoustic Earpiece",
+        },
+        categoryBadge: "Audio & Selfie",
+        beginner:
+          "The tiny dot at the top center is your selfie camera, and the razor-thin slot right above it plays call voices and doubles as a stereo speaker.",
+        intermediate:
+          "Compact camera sensor sits in the OLED punch-hole beside the ambient light and proximity sensors.",
+        expert:
+          "Top acoustic micro-speaker with MEMS mic + IR/optical proximity sensor sharing upper flex cable.",
+        whatItIs: "Tiny punch-hole selfie camera, top call earpiece, and screen-off proximity sensor.",
+        whatBreaks: "Pocket lint clogs the thin earpiece slit making calls quiet; drops loosen its flex cable.",
+        howToCheck: "Record a selfie video and cover the top bezel during a call to verify the screen dims.",
+        expertSpecs: "Cam: 13–32MP f/2.2 • Audio: Dual-purpose top stereo/earpiece",
+      },
+      {
+        id: "battery",
+        shortLabel: "5000mAh Li-Ion Battery",
+        calloutOffset: [0, -0.15, 0.02],
+        calloutExplode: [-0.28, -0.25, 0.48],
+        accent: "#00FF88",
+        levelLabels: {
+          beginner: "Gas Tank — 5000mAh all-day battery",
+          intermediate: "Li-Ion Battery (~5000mAh, 3.85V)",
+          expert: "5000mAh 19.25Wh Li-Po Pouch + BMS Flex",
+        },
+        levelTitles: {
+          beginner: "Battery = Gas Tank (~5000mAh Li-Ion)",
+          intermediate: "5000mAh Rechargeable Lithium-Ion Pouch Cell",
+          expert: "19.25Wh Li-Polymer Cell + Integrated Protection BMS",
+        },
+        categoryBadge: "Gas Tank • 5000mAh",
+        beginner:
+          "Think of the battery as your phone's gas tank! A 5000mAh tank easily lasts a full day of WhatsApp, maps, and videos without chasing a charger.",
+        intermediate:
+          "Flat foil pouch glued inside the mid-frame; loses capacity naturally after ~500–800 full charge cycles.",
+        expert:
+          "3.88V nominal Li-Po cell with NTC thermistor and fast-charge protection IC connected via press-fit FPC.",
+        whatItIs: "High-density ~5000mAh flat lithium-ion battery powering the entire phone.",
+        whatBreaks: "Swelling pushes the back glass open (fire risk — replace immediately!); constant 100% heat degrades life.",
+        howToCheck: "Lay phone flat on a table — if it rocks or the back lifts, the battery is swelling.",
+        traditionalVsModern: "Modern 5000mAh pouch cells pack 2× the energy of older removable 2500mAh batteries.",
+        expertSpecs: "Capacity: 5000mAh / ~19.3Wh • Charge: 25W–45W USB-PD PPS",
+      },
+      {
+        id: "mobo",
+        shortLabel: "SoC + RAM + Storage PCB",
+        calloutOffset: [0, 0.56, -0.02],
+        calloutExplode: [-0.12, 0.62, 0.08],
+        accent: "#B78AFF",
+        levelLabels: {
+          beginner: "Main Brain — Cook (SoC), Counter (RAM), Cupboard (Storage)",
+          intermediate: "Motherboard: Snapdragon/Exynos + RAM + UFS",
+          expert: "HDI PCB • SoC + LPDDR4X/5 + UFS 3.1/4.0",
+        },
+        levelTitles: {
+          beginner: "Motherboard — SoC (Cook) + RAM (Counter) + Storage (Cupboard)",
+          intermediate: "Main PCB: Snapdragon / Exynos SoC, RAM & Flash Storage",
+          expert: "Multi-Layer HDI Mainboard • PoP SoC/DRAM + UFS NAND",
+        },
+        categoryBadge: "Cook • Counter • Cupboard",
+        beginner:
+          "This tiny green/blue board holds the whole kitchen: the Cook (Snapdragon/Exynos chip) thinks, Counter Space (RAM) keeps apps open, and the Cupboard (Storage) saves your photos!",
+        intermediate:
+          "Unlike laptops, phone RAM and UFS storage are soldered right beside the SoC under metal EMI shields with copper heat tape.",
+        expert:
+          "4nm–8nm ARM SoC (PoP-stacked LPDDR RAM) paired with UFS 2.2/3.1/4.0 storage, PMIC, and RF front-end under graphite thermal sheets.",
+        whatItIs: "Compact mainboard carrying the processor, memory, flash storage, and power chips.",
+        whatBreaks: "Water corrosion or motherboard drops kill power/WiFi; you cannot upgrade RAM or storage later.",
+        howToCheck: "Buy enough storage (128GB–256GB+) upfront and test WiFi, Bluetooth, GPS, and 5G signals.",
+        traditionalVsModern: "Everything fits on one stamp-sized board instead of separate desktop CPU, RAM sticks, and SSD cards.",
+        expertSpecs: "SoC: Snapdragon / Exynos • RAM: 6–12GB LPDDR • Flash: 128–512GB UFS",
+      },
+      {
+        id: "rearcams",
+        shortLabel: "Rear Cameras (Main+UW)",
+        calloutOffset: [-0.26, 0.65, -0.14],
+        calloutExplode: [-0.46, 0.68, -0.34],
+        accent: "#FF2D95",
+        levelLabels: {
+          beginner: "Back Cameras — Sharp main + wide shots",
+          intermediate: "Main (OIS) + Ultrawide + Depth/Tele Cameras",
+          expert: "50MP OIS Wide + 12MP Ultrawide MIPI Array",
+        },
+        levelTitles: {
+          beginner: "Rear Cameras — Main Lens + Ultrawide",
+          intermediate: "Multi-Lens Rear Camera Island (Main + Ultrawide)",
+          expert: "Stabilized Primary Sensor (OIS) + Ultrawide Camera Stack",
+        },
+        categoryBadge: "Rear Optics",
+        beginner:
+          "The big rings on the back hold multiple cameras: one super-sharp Main lens for everyday/night photos, and an Ultrawide lens to fit big rooms and groups.",
+        intermediate:
+          "Optical Image Stabilization (OIS) floats the main lens on tiny magnets so handheld photos stay blur-free.",
+        expert:
+          "Multi-element plastic lens stack over CMOS sensor with VCM autofocus & 2-axis OIS actuator.",
+        whatItIs: "Stacked camera sensors and lenses protruding cleanly in Galaxy vertical rings.",
+        whatBreaks: "Motorcycle handlebar vibrations can damage OIS motors; scratched lens rings haze night shots.",
+        howToCheck: "Test 0.5×, 1×, and zoom modes for focus lock, shaking, or dark dust spots.",
+        expertSpecs: "Main: 50MP OIS • Ultrawide: 8–12MP • Interface: 4-lane MIPI CSI-2",
+      },
+      {
+        id: "wireless",
+        shortLabel: "Wireless Coil + NFC + 5G",
+        calloutOffset: [0.16, 0.02, -0.1],
+        calloutExplode: [0.22, -0.02, -0.68],
+        accent: "#00F0FF",
+        levelLabels: {
+          beginner: "Wireless Charge, Tap-Pay (NFC) & 5G Antennas",
+          intermediate: "Qi Charging Coil + NFC Loop + 5G Edge Strips",
+          expert: "Qi/NFC Ferrite Coil Assembly + Sub-6/mmWave LDS",
+        },
+        levelTitles: {
+          beginner: "Wireless Charging Coil + NFC + 5G Antennas",
+          intermediate: "Copper Qi Induction Coil, NFC Tap-Pay & 5G Antennas",
+          expert: "Qi/WPC Ferrite Coil + 13.56MHz NFC + 5G Antenna Arrays",
+        },
+        categoryBadge: "Wireless & 5G",
+        beginner:
+          "The flat copper circle lets you drop your phone on a charging pad or tap-to-pay at stores, while hidden antenna strips along the frame catch 5G, WiFi, and Bluetooth.",
+        intermediate:
+          "NFC operates at 13.56MHz for Google Wallet while separate edge antennas beam 5G cellular and WiFi 6.",
+        expert:
+          "Layered copper Qi induction coil with ferrite shielding (blocking eddy heat into battery) + LDS perimeter antennas.",
+        whatItIs: "Thin copper wireless coil, NFC payment loop, and frame-integrated 5G/WiFi antennas.",
+        whatBreaks: "Thick metal phone cases block NFC/wireless charging; dropped frames can crack antenna coax leads.",
+        howToCheck: "Test cellular bar strength, WiFi speed, and tap-to-pay/NFC detection before buying used.",
+        expertSpecs: "Qi: 15W WPC • NFC: 13.56MHz • 5G: Sub-6 / SA+NSA",
+      },
+      {
+        id: "usbport",
+        shortLabel: "USB-C + Speaker + SIM",
+        calloutOffset: [0, -0.92, -0.05],
+        calloutExplode: [0, -1.02, -0.3],
+        accent: "#D4AF37",
+        levelLabels: {
+          beginner: "USB-C Port, Bottom Speaker & SIM Tray",
+          intermediate: "Sub-Board: USB-C + Loud Speaker + SIM Slot",
+          expert: "Daughterboard PCB • USB-C PD + Bottom Driver + SIM",
+        },
+        levelTitles: {
+          beginner: "USB-C Charging Port + Speaker + SIM Tray",
+          intermediate: "Lower Daughterboard: USB-C, Bottom Speaker & Dual-SIM",
+          expert: "USB-C 3.2/PD Sub-Board + Acoustic Box + Sealed SIM Tray",
+        },
+        categoryBadge: "Ports & Audio",
+        beginner:
+          "This replaceable bottom board handles fast USB-C charging, loud speaker music/ringtones, your voice microphone, and the rubber-sealed SIM card tray.",
+        intermediate:
+          "Keeping USB-C on a modular sub-board means a worn-out charge port is cheaper to repair than replacing the mainboard.",
+        expert:
+          "Modular charging PCB carrying Type-C receptacle w/ moisture sensor, primary MEMS mic, spring-pogo speaker chamber, and SIM ejector.",
+        whatItIs: "Bottom charging port, sealed loudspeaker box, call mic, and SIM/microSD tray.",
+        whatBreaks: "Pocket lint packs inside USB-C causing loose cables; liquid trips the moisture-detected warning.",
+        howToCheck: "Plug in USB-C firmly (should click snug without wiggling) and play music to check distortion.",
+        expertSpecs: "Port: USB-C (PD/PPS) • Audio: Bottom ported chamber • Seal: IP67/68 gasket",
+      },
+      {
+        id: "backglass",
+        shortLabel: "Back Glass & Frame",
+        calloutOffset: [0, 0, -0.2],
+        calloutExplode: [0, -0.1, -1.32],
+        accent: "#7B2CFF",
+        levelLabels: {
+          beginner: "Back Glass & Strong Frame — Protects everything",
+          intermediate: "Aluminum/Armor Frame + Sealed Back Glass",
+          expert: "Rear Glass Cover + IP68 Perimeter Adhesive Gasket",
+        },
+        levelTitles: {
+          beginner: "Back Glass & Protective Metal Frame",
+          intermediate: "Samsung Galaxy Rear Glass Panel & Water-Seal Gasket",
+          expert: "Frosted Gorilla Back Glass + CNC Armor Frame Seal",
+        },
+        categoryBadge: "Back Shell",
+        beginner:
+          "The strong outer shell keeps dust and rain out with sticky rubber seals inside — glass backs also let wireless charging and 5G signals pass straight through!",
+        intermediate:
+          "Sealed around the edges with precision pressure adhesive (IP67/IP68 water resistance on Galaxy A5x/S series).",
+        expert:
+          "Non-conductive rear glass bonded to anodized aluminum mid-frame to avoid Faraday-cage attenuation of Qi/NFC/5G.",
+        whatItIs: "Sealed rear glass shell and structural aluminum/polycarbonate chassis frame.",
+        whatBreaks: "Shattered back glass ruins water resistance and lets moisture slowly corrode the PCB.",
+        howToCheck: "Look for lifting seams, glue residue (sign of prior repair), or fogged camera glass.",
+        expertSpecs: "Ingress: IP67/IP68 (when factory-sealed) • Material: Glass + Aluminum",
+      },
+    ],
+  },
+  chair: {
+    id: "chair",
+    route: "/3d-chair",
+    name: "Wavelord Gaming Chair (9th Device)",
+    navLabel: "Chair",
+    subtitle: "Denim-Style Black Fabric • Cold-Cure Foam • 4-Way Lumbar • 4D Armrests • Class 4 Lift • ADC12 Base",
+    badge: "Breathable Denim-Style • Cool in Trinidad Heat",
+    surfaceLabels: {
+      beginner: "Gaming Chair — Cool black denim fabric + back support!",
+      intermediate: "Ergonomic Chair — Denim-Style Fabric • Cold-Cure Foam • 4D Arms",
+      expert: "Wavelord Evo Chair — Cold-Cure • Steel Frame • Class 4 Lift • 130kg/180kg",
+    },
+    lessonBanner: {
+      title: "Why Denim-Style Black Fabric Beats PU Leather in Trinidad Heat",
+      points: [
+        {
+          label: "Denim-Style Fabric (BEST)",
+          detail: "Breathable woven texture stays cool in humid Caribbean heat, tough against daily wear, never peels or cracks.",
+          accent: "#00F0FF",
+        },
+        {
+          label: "PU Leather (CAUTION)",
+          detail: "Looks sleek & wipes clean fast, but traps sweat/heat and starts peeling in 1–2 humid years if unconditioned.",
+          accent: "#FF2D95",
+        },
+        {
+          label: "Cold-Cure Foam vs Sponge",
+          detail: "Molded medium-firm cold-cure foam spreads weight evenly for years; cheap cut sponge flattens in months.",
+          accent: "#00FF88",
+        },
+        {
+          label: "Used Chair Checklist",
+          detail: "Check: Gas lift sinks? Foam flat? Armrests wobble? Recline lock slips? Fabric torn? Wheels roll quiet?",
+          accent: "#D4AF37",
+        },
+      ],
+    },
+    parts: [
+      {
+        id: "headrest",
+        shortLabel: "Headrest Pillow (My W, Magnetic)",
+        calloutOffset: [0, 1.55, 0.08],
+        calloutExplode: [0, 2.25, 0.42],
+        accent: "#00F0FF",
+        levelLabels: {
+          beginner: "Headrest Pillow — Snaps on by magnet for neck comfort",
+          intermediate: "Magnetic Memory Foam Head Pillow (Wavelord W)",
+          expert: "Magnetic Memory Foam + Cooling Gel • No Elastic Straps",
+        },
+        levelTitles: {
+          beginner: "Headrest Pillow with Wavelord W (Magnetic)",
+          intermediate: "Magnetic Memory Foam Headrest Pillow (Official W Stitched)",
+          expert: "Strapless Magnetic Cooling-Gel Memory Foam Headrest",
+        },
+        categoryBadge: "Magnetic • Official W Logo",
+        beginner:
+          "Supports the top of your head and neck while relaxing or watching videos. Magnets snap it straight onto the backrest — no stretchy straps to slide down or wear out!",
+        intermediate:
+          "Soft memory foam pillow with cooling-gel insert and breathable black denim-style cover featuring the embroidered Wavelord W.",
+        expert:
+          "High-density molded memory foam with internal neodymium magnets locking onto upper backrest steel plates. Easy height sliding for users 5'6\"–6'9\".",
+        whatItIs: "Strapless magnetic memory-foam head pillow with embroidered Wavelord W.",
+        whatBreaks: "Cheap elastic-strap pillows lose stretch within a year; magnets eliminate strap wear.",
+        howToCheck: "Slide it up/down — it should grip firmly against the backrest steel plate.",
+        traditionalVsModern: "Modern magnetic mount beats old buckle-strap pillows that sag and pinch hair.",
+        expertSpecs: "Mount: Dual internal magnets • Core: Memory foam + cooling gel • Cover: Denim-style fabric",
+      },
+      {
+        id: "neckpillow",
+        shortLabel: "Neck Contour Bolster",
+        calloutOffset: [0, 1.24, 0.04],
+        calloutExplode: [0, 1.72, 0.28],
+        accent: "#B78AFF",
+        levelLabels: {
+          beginner: "Neck Bolster — Fills the curve behind your neck",
+          intermediate: "Ergonomic Cervical Neck Support Layer",
+          expert: "Upper Cervical Transition Cushion • 165° Recline Aid",
+        },
+        levelTitles: {
+          beginner: "Neck Pillow / Cervical Curve Support",
+          intermediate: "Contoured Neck Cushion Support",
+          expert: "Cervical Spine Contour Bolster (Low-Rebound Foam)",
+        },
+        categoryBadge: "Neck Support",
+        beginner:
+          "Bridges the gap right under your skull so your neck doesn't crane forward during long coding, trading, or study sessions.",
+        intermediate:
+          "Softer contour zone working with the magnetic headrest to keep ears aligned over shoulders.",
+        expert:
+          "Graduated low-rebound foam zone preventing forward-head posture during 85° upright or 165° reclined rest.",
+        whatItIs: "Dedicated cervical curve pad cradling the lower neck.",
+        whatBreaks: "Cheap hollow pillows squish flat quickly and push your chin forward.",
+        howToCheck: "Lean back naturally — your neck should rest lightly without forcing your head forward.",
+        expertSpecs: "Posture range: 85° upright work → 165° rest • Core: Soft rebound foam",
+      },
+      {
+        id: "backrest",
+        shortLabel: "Backrest + Denim + Cold-Cure",
+        calloutOffset: [0, 0.72, -0.08],
+        calloutExplode: [0, 0.92, -0.78],
+        accent: "#FF2D95",
+        levelLabels: {
+          beginner: "Backrest — Breathable black denim fabric & W logo",
+          intermediate: "Denim-Style Fabric + Cold-Cure Foam + Tall Shell",
+          expert: "85×53cm Backrest • Steel Frame + Cold-Cure + Denim Weave",
+        },
+        levelTitles: {
+          beginner: "Tall Backrest Shell + Cold-Cure Foam + Black Denim Fabric",
+          intermediate: "Winged Backrest • Denim-Style Fabric vs PU Leather",
+          expert: "Internal Steel Frame + Medium-Firm Cold-Cure Foam + 85cm Backrest",
+        },
+        categoryBadge: "Denim-Style Fabric • My W Large",
+        beginner:
+          "Tall winged backrest holds your whole upper back & shoulders with breathable BLACK DENIM fabric so you stay cool in Trinidad heat — no sticky sweat or peeling!",
+        intermediate:
+          "Denim-Style Fabric breathes and resists peeling far better than PU leather. Molded cold-cure foam spreads pressure evenly across your spine instead of sagging.",
+        expert:
+          "Reference benchmark (Regular ~85×53cm, XL ~89×56cm): welded steel skeleton wrapped in medium-firm cold-cure foam (proprietary blend, far outlasts cut sponge) + woven denim-style upholstery + cyan→purple→magenta gradient stitching.",
+        whatItIs: "Tall winged steel backrest, cold-cure foam molding, breathable denim-style fabric, and large stitched W logo.",
+        whatBreaks: "PU leather peels/flakes in 1–2 humid years; cheap plastic shells flex or creak at the shoulder wings.",
+        howToCheck: "Press foam hard (should spring right back), inspect seams/stitching, and verify denim weave isn't frayed.",
+        traditionalVsModern: "Breathable woven fabric beats sticky PU leather in tropical climates; steel beats plywood cores.",
+        expertSpecs: "Height: 85cm (R) / 89cm (XL) • Width: 53cm (R) / 56cm (XL) • Frame: Welded steel • Cover: Denim-style fabric",
+      },
+      {
+        id: "lumbar",
+        shortLabel: "4-Way Built-In Lumbar",
+        calloutOffset: [0, 0.34, -0.02],
+        calloutExplode: [0, 0.36, -0.32],
+        accent: "#00FF88",
+        levelLabels: {
+          beginner: "Lumbar Support — Dial adjusts to your lower back",
+          intermediate: "Built-In 4-Way Adjustable Lumbar System",
+          expert: "4-Way Internal Lumbar (Up/Down + In/Out Knobs)",
+        },
+        levelTitles: {
+          beginner: "Built-In Lumbar Support (Protects Your Lower Back)",
+          intermediate: "4-Way Adjustable Internal Lumbar Mechanism",
+          expert: "4-Way Living-Hinge Lumbar Grid (Height + Depth)",
+        },
+        categoryBadge: "4-Way Adjustable • No Loose Pillow",
+        beginner:
+          "Two side knobs move a hidden curve inside the backrest up, down, in, and out so it hugs the exact arch of your lower back — zero loose pillows falling off!",
+        intermediate:
+          "Unlike basic chairs with flat backs and strap cushions, built-in 4-way lumbar flexes smoothly as you lean.",
+        expert:
+          "Dual-axis mechanical lattice inside backrest cavity: Knob A adjusts vertical height to match L1–L5 spine; Knob B dials outward depth firmness.",
+        whatItIs: "Internal 4-way adjustable lower-back support grid controlled by side dials.",
+        whatBreaks: "Stripped internal nylon gears cause the dial to spin freely without pushing out.",
+        howToCheck: "Turn both left & right lumbar knobs fully — feel clear movement both up/down and in/out.",
+        traditionalVsModern: "Built-in 4-way adaptive support replaces awkward loose strap pillows.",
+        expertSpecs: "Adjustability: 4-way (Height + Depth) • Mechanism: Dual side dial gear train",
+      },
+      {
+        id: "armrests",
+        shortLabel: "4D Full-Metal Armrests",
+        calloutOffset: [0.76, 0.24, 0.14],
+        calloutExplode: [1.08, 0.28, 0.24],
+        accent: "#D4AF37",
+        levelLabels: {
+          beginner: "4D Armrests — Move 4 ways to rest wrists comfortably",
+          intermediate: "Full-Metal 4D Armrests (Up/Down, L/R, F/B, Rotate)",
+          expert: "4D Steel-Core Armrests • Magnetic Swappable Tops",
+        },
+        levelTitles: {
+          beginner: "4D Armrests (Up/Down, Left/Right, Forward/Back, Rotate)",
+          intermediate: "Full-Metal 4D Adjustable Armrest Assemblies",
+          expert: "4D Armrests w/ Magnetic Top System (66–74cm Span)",
+        },
+        categoryBadge: "4D Full-Metal • Ergonomics",
+        beginner:
+          "Adjust them 4 different ways so your elbows line up level with your desk — prevents sore shoulders and stiff wrists while typing or trading!",
+        intermediate:
+          "Full-metal internal brackets eliminate cheap plastic rattle; magnetic snap-on pads let you swap worn tops easily.",
+        expert:
+          "4-axis locking mechanism: Height, Width (66–74cm span Regular), Forward/Back slide, and In/Out pivot angle. Magnetic top replacement pads simplify refurbishment.",
+        whatItIs: "Pair of heavy-duty 4D adjustable armrests bolted underneath the steel seat frame.",
+        whatBreaks: "Loose bolts create heavy wobble; cheap PU armrest tops crack along the inner elbow edge.",
+        howToCheck: "Press down firmly and test all 4 adjustment buttons — minimal wobble and crisp lock clicks.",
+        expertSpecs: "Axes: 4D (H / W / Depth / Yaw) • Span: 66–74cm (R) • Structure: Full-metal inner post",
+      },
+      {
+        id: "seat",
+        shortLabel: "Seat Cushion + Steel Frame",
+        calloutOffset: [0, -0.02, 0.24],
+        calloutExplode: [0, -0.04, 0.24],
+        accent: "#00F0FF",
+        levelLabels: {
+          beginner: "Seat Cushion — Wide, cool, sturdy steel base inside",
+          intermediate: "Cold-Cure Seat Base + Steel Frame + Denim Fabric",
+          expert: "56×49cm Seat • Medium-Firm Cold-Cure + Welded Steel",
+        },
+        levelTitles: {
+          beginner: "Seat Cushion + Cold-Cure Foam + Steel Frame",
+          intermediate: "Pebble-Contoured Seat Base (Steel Frame vs Cheap Plywood)",
+          expert: "56cm Wide Cold-Cure Foam Seat + Reinforced Steel Chassis",
+        },
+        categoryBadge: "Steel Frame • 56×49cm (R)",
+        beginner:
+          "Flat, roomy seat edge lets you sit straight or shift positions easily without pinching your thighs. Underneath sits a solid welded steel frame so it won't snap!",
+        intermediate:
+          "Cold-cure foam resists bottoming out for years, unlike cheap plywood + thin sponge office chairs that turn rock-hard in months.",
+        expert:
+          "Regular benchmark: 56cm total width (47cm usable flat base) × 49cm depth; XL: 58cm × 50cm. Full tubular steel frame with woven elastic suspension bands.",
+        whatItIs: "Medium-firm cold-cure foam seat cushion wrapped in black denim-style fabric over a welded steel frame.",
+        whatBreaks: "Flat/dead foam from cheap sponge cores; frayed edge piping or bent under-seat steel welds.",
+        howToCheck: "Sit for 2 minutes — thighs shouldn't hit hard metal underneath, and foam rebounds immediately.",
+        traditionalVsModern: "Flat flared seat base gives more leg freedom than tight racing-bucket wings.",
+        expertSpecs: "Width: 56cm (R) / 58cm (XL) • Depth: 49cm (R) / 50cm (XL) • Core: Cold-cure + steel frame",
+      },
+      {
+        id: "tilt",
+        shortLabel: "Tilt / Recline Mechanism",
+        calloutOffset: [-0.28, -0.34, 0.08],
+        calloutExplode: [-0.36, -0.48, 0.08],
+        accent: "#FF2D95",
+        levelLabels: {
+          beginner: "Tilt & Recline — Rock gently or lean back up to 165°",
+          intermediate: "Multi-Tilt Mechanism + Tilt Lock + Recline Lever",
+          expert: "Heavy-Duty Multi-Tilt Frog Mech • 85°–165° Recline",
+        },
+        levelTitles: {
+          beginner: "Tilt / Recline Mechanism + Lock & Levers",
+          intermediate: "Multi-Tilt Steel Bracket, Tension Knob & Recline Lever",
+          expert: "Reinforced Multi-Tilt Chassis + 165° Ratchet Recliner",
+        },
+        categoryBadge: "85°–165° Recline • Tilt Lock",
+        beginner:
+          "Left paddle locks your rocking tilt; right paddle adjusts chair height; side lever reclines the backrest smoothly back when you want to rest!",
+        intermediate:
+          "Heavy steel 'frog' multi-tilt mechanism supports rocking without tipping forward — far stronger than tiny butterfly office plates.",
+        expert:
+          "Spring-loaded multi-tilt mechanism with variable tension wheel, multi-angle tilt lock, and dual-gear side recliner lever rated 85°–165°.",
+        whatItIs: "Under-seat steel multi-tilt housing, tension dial, height/tilt paddles, and side recline lever.",
+        whatBreaks: "Slipped recline teeth cause backrest to drop suddenly; cracked tilt brackets squeak or lean crooked.",
+        howToCheck: "Lock tilt, lean back firmly (no slipping), then unlock and adjust tension smoothly.",
+        expertSpecs: "Recline: 85°–165° • Mechanism: Multi-tilt steel chassis • Controls: Height + Tilt Lock + Tension",
+      },
+      {
+        id: "gaslift",
+        shortLabel: "Class 4 Gas Lift Cylinder",
+        calloutOffset: [0, -0.78, 0],
+        calloutExplode: [0, -0.96, 0],
+        accent: "#00FF88",
+        levelLabels: {
+          beginner: "Gas Lift — Smoothly raises & lowers your chair height",
+          intermediate: "Class 4 Hydraulic Gas Lift Piston",
+          expert: "Class 4 SGS/BIFMA Piston • 130kg (R) / 180kg (XL)",
+        },
+        levelTitles: {
+          beginner: "Gas Lift Cylinder (Raises & Lowers Safely)",
+          intermediate: "Class 4 Heavy-Duty Hydraulic Gas Lift",
+          expert: "Class 4 Nitrogen-Charged Hydraulic Cylinder",
+        },
+        categoryBadge: "Class 4 • Heavy Duty",
+        beginner:
+          "The strong metal tube in the middle lifts your chair up and down smoothly and holds your weight safely all day.",
+        intermediate:
+          "Class 4 pistons use thicker steel walls and tighter seals than cheap Class 2/3 office cylinders, preventing sudden sinking.",
+        expert:
+          "SGS/BIFMA-certified Class 4 hydraulic piston. Floor-to-seat height range: 45–52cm (Regular) / 46–55.5cm (XL). Rated max load: 130kg / 285 lbs (R), 180kg / 395 lbs (XL).",
+        whatItIs: "Pressurized Class 4 steel gas piston connecting the tilt mechanism to the 5-star base.",
+        whatBreaks: "Worn internal O-ring seal makes the chair slowly sink down while you sit (very common on used chairs!).",
+        howToCheck: "Raise chair to max height, sit down for 60 seconds — if it sinks even 1 cm, cylinder needs replacing.",
+        expertSpecs: "Class: 4 Hydraulic • Seat Height: 45–52cm (R) • Max Load: 130kg (R) / 180kg (XL)",
+      },
+      {
+        id: "base",
+        shortLabel: "5-Star Aluminum Base",
+        calloutOffset: [0, -1.16, 0.25],
+        calloutExplode: [0, -1.5, 0.25],
+        accent: "#D4AF37",
+        levelLabels: {
+          beginner: "5-Star Base — Wide metal legs keep you from tipping",
+          intermediate: "ADC12 Aluminum Alloy 5-Star Wheelbase",
+          expert: "70cm / 80cm Reinforced ADC12 Aluminum Base",
+        },
+        levelTitles: {
+          beginner: "5-Star Metal Base (Strong & Tip-Proof)",
+          intermediate: "ADC12 Die-Cast Aluminum Alloy Wheelbase",
+          expert: "ADC12 Aluminum 5-Star Base • 70cm (R) / 80cm (XL)",
+        },
+        categoryBadge: "ADC12 Aluminum • No Plastic Snap",
+        beginner:
+          "Five wide metal spokes keep your chair rock-solid and balanced even when leaning back to relax.",
+        intermediate:
+          "Die-cast ADC12 aluminum alloy resists bending and cracking — far safer than cheap hollow plastic bases.",
+        expert:
+          "Reinforced rib-cast ADC12 aluminum wheelbase (70cm diameter Regular, 80cm XL) engineered for zero creep under 130–180kg loads.",
+        whatItIs: "Heavy-duty 5-spoke aluminum alloy star base.",
+        whatBreaks: "Plastic bases crack around the center socket; cheap steel welds rust in humid climates.",
+        howToCheck: "Flip chair slightly to inspect for hairline cracks around the center hub or caster sockets.",
+        expertSpecs: "Material: ADC12 Aluminum Alloy • Diameter: 70cm (R) / 80cm (XL)",
+      },
+      {
+        id: "casters",
+        shortLabel: "5× 60mm PU Casters",
+        calloutOffset: [0.58, -1.32, 0.34],
+        calloutExplode: [0.78, -1.96, 0.4],
+        accent: "#B78AFF",
+        levelLabels: {
+          beginner: "Wheels (Casters) — Smooth, quiet roll that protects floors",
+          intermediate: "5× 60mm PU-Coated Soft Floor-Safe Casters",
+          expert: "60mm Dual-Wheel PU Casters • 11mm Stem",
+        },
+        levelTitles: {
+          beginner: "5× Casters / Wheels (Quiet Glide)",
+          intermediate: "60mm Polyurethane (PU) Coated Casters",
+          expert: "60mm Floor-Safe PU-Coated Dual-Wheel Casters",
+        },
+        categoryBadge: "5× 60mm • Floor Safe",
+        beginner:
+          "Five smooth rubber-coated wheels let you glide quietly across tile or wood floors without scratching them!",
+        intermediate:
+          "Soft PU coating rolls far quieter and grips better than hard brittle nylon wheels.",
+        expert:
+          "Standard 11mm×22mm universal stem dual-wheel 60mm PU-coated casters — cheap and easy to swap anytime.",
+        whatItIs: "Set of five 60mm polyurethane-coated swivel wheels.",
+        whatBreaks: "Hair/dust wraps tightly around wheel axles causing jamming; worn hard plastic scuffs wood/tile.",
+        howToCheck: "Roll chair in a tight circle — all 5 wheels should spin silently without dragging.",
+        expertSpecs: "Diameter: 60mm • Coating: Soft PU • Stem: 11mm universal",
+      },
+    ],
+  },
+  ...EXTRA_DEVICES_3D,
 };
 
 export const DEVICE_ORDER: Device3DId[] = [
@@ -1534,4 +2130,14 @@ export const DEVICE_ORDER: Device3DId[] = [
   "monitor",
   "headphones",
   "speakers",
+  "phone",
+  "chair",
+  "vrheadset",
+  "tablet",
+  "smartwatch",
+  "router",
+  "ps5",
+  "drone",
+  "printer",
+  "tv",
 ];
