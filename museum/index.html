@@ -1,0 +1,2385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0A0F" />
+  <title>History Museum — Standing on Shoulders | INFRASTRUCTURE</title>
+  <meta name="description" content="INFRASTRUCTURE presents: History Museum — Standing on Shoulders. Honouring the humans, open-source builders, researchers, and teams behind 200 years of computing." />
+  <meta property="og:title" content="History Museum — Standing on Shoulders | INFRASTRUCTURE" />
+  <meta property="og:description" content="200 years of human ingenuity that made modern computing and AI possible. Curated by Viresh / Wavelord, Tunapuna." />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-elev: #111119;
+      --bg-card: #15151f;
+      --bg-hover: #1b1b27;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.22);
+      --gold-faint: rgba(212, 175, 55, 0.09);
+      --teal: #14b8a6;
+      --ink: #f5f1e8;
+      --ink-muted: #b8b1a3;
+      --ink-dim: #7f7a70;
+      --paper: #f7f4ee;
+      --paper-ink: #1a1815;
+      --paper-muted: #5a544a;
+      --line: rgba(245, 241, 232, 0.12);
+      --line-gold: rgba(212, 175, 55, 0.34);
+      --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+      --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --header-h: 56px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 90% 420px at 50% 0%, rgba(212, 175, 55, 0.09), transparent 72%),
+        var(--bg);
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    a {
+      color: var(--gold);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+
+    /* Top utility bar — reserves safe space for mobile menu overlays */
+    .museum-topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      height: calc(var(--header-h) + var(--safe-top));
+      padding-top: var(--safe-top);
+      padding-left: 14px;
+      padding-right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(10, 10, 15, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 12px 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .topbar-back:hover { border-color: var(--gold); color: var(--gold); text-decoration: none; }
+
+    .topbar-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      flex: 1;
+    }
+
+    .topbar-honours {
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--line-gold);
+      border-radius: 6px;
+      background: var(--gold-faint);
+      color: var(--gold);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main container with explicit top:60px+ reserve */
+    .museum-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: calc(var(--header-h) + var(--safe-top) + 18px) 16px calc(92px + var(--safe-bottom));
+    }
+
+    /* Entrance sign */
+    .entrance-sign {
+      border-top: 1px solid var(--line-gold);
+      border-bottom: 1px solid var(--line);
+      padding: 28px 0 24px;
+      text-align: center;
+    }
+    .entrance-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .entrance-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 6vw, 52px);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+    .entrance-sub {
+      margin: 8px auto 0;
+      font-family: var(--font-display);
+      font-size: clamp(14px, 2.6vw, 19px);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .entrance-meta {
+      margin: 14px auto 0;
+      max-width: 580px;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+    .entrance-actions {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Dismissable Mission Intro Card */
+    .mission-card {
+      margin-top: 20px;
+      border: 1px solid var(--line-gold);
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.07), rgba(21, 21, 31, 0.92));
+      border-radius: 6px;
+      padding: 20px 20px 18px;
+      position: relative;
+    }
+    .mission-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .mission-quote {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink);
+      max-width: 68ch;
+    }
+    .mission-sig {
+      margin-top: 10px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+    .mission-dismiss {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 6px;
+      color: var(--ink-muted);
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+    }
+    .mission-dismiss:hover { background: rgba(255,255,255,0.06); color: var(--ink); }
+
+    /* Room Navigation Strip (desktop top / scrollable mobile) */
+    .room-tabs {
+      margin-top: 20px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 0;
+      scrollbar-width: none;
+    }
+    .room-tabs::-webkit-scrollbar { display: none; }
+    .room-tab {
+      min-height: 46px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .room-tab:hover { color: var(--ink); }
+    .room-tab.active {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+
+    /* Controls bar inside Exhibits room */
+    .controls-bar {
+      margin-top: 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--line-gold);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg-elev);
+    }
+    .mode-btn {
+      min-height: 44px;
+      padding: 0 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mode-btn.active {
+      background: var(--gold);
+      color: #0a0a0f;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 210px;
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg-elev);
+      padding: 0 10px;
+      min-height: 44px;
+      gap: 8px;
+    }
+    .search-wrap:focus-within { border-color: var(--gold); }
+    .search-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      min-height: 42px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .search-input::placeholder { color: var(--ink-dim); }
+    .search-clear {
+      min-width: 36px;
+      min-height: 36px;
+      color: var(--ink-muted);
+      font-size: 16px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      min-height: 40px;
+      padding: 0 13px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+    .filter-btn:hover { border-color: var(--line-gold); color: var(--ink); }
+    .filter-btn.active {
+      border-color: var(--gold);
+      background: var(--gold-faint);
+      color: var(--gold);
+    }
+
+    .result-note {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-dim);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 3D Gallery Viewport */
+    .gallery3d-shell {
+      margin-top: 14px;
+      border: 1px solid var(--line-gold);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #07070c;
+      position: relative;
+    }
+    .gallery3d-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(360px, 58vh, 540px);
+      touch-action: pan-y;
+    }
+    .gallery3d-canvas-wrap canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .gallery3d-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(10, 10, 15, 0.86);
+      text-align: center;
+      padding: 24px;
+      z-index: 3;
+    }
+    .gallery3d-caption {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 8px;
+      z-index: 2;
+    }
+    .gallery3d-era-tag {
+      background: rgba(10, 10, 15, 0.82);
+      border: 1px solid var(--line-gold);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--gold);
+      max-width: 72%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .gallery3d-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+      background: var(--bg-elev);
+      flex-wrap: wrap;
+    }
+    .gallery3d-slider {
+      flex: 1;
+      min-width: 120px;
+      accent-color: var(--gold);
+      height: 36px;
+    }
+
+    /* Editorial buttons */
+    .btn {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--ink);
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-gold {
+      background: var(--gold);
+      color: #0a0a0f;
+      border-color: var(--gold);
+    }
+    .btn-gold:hover { background: #e1be4d; color: #0a0a0f; border-color: #e1be4d; }
+    .btn-ghost { background: transparent; border-color: var(--line); }
+
+    /* Timeline List */
+    .era-section {
+      margin-top: 28px;
+    }
+    .era-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line-gold);
+      margin-bottom: 16px;
+    }
+    .era-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(18px, 3vw, 24px);
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0.03em;
+    }
+    .era-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--gold);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .exhibit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .exhibit-card {
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg-card);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 14px;
+      align-items: start;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+    }
+    .exhibit-card:hover {
+      border-color: var(--gold);
+      background: var(--bg-hover);
+      transform: translateY(-1px);
+    }
+    .exhibit-card.highlighted {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 1px var(--teal);
+    }
+
+    /* Portrait & embossed gold monogram */
+    .portrait-box {
+      width: 72px;
+      height: 86px;
+      border-radius: 4px;
+      border: 1px solid var(--line-gold);
+      background:
+        radial-gradient(circle at 35% 28%, rgba(212, 175, 55, 0.24), rgba(14, 14, 22, 0.96) 75%);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .portrait-box.lg {
+      width: 112px;
+      height: 136px;
+    }
+    .portrait-box img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      filter: contrast(1.04) saturate(0.86);
+    }
+    .monogram {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+      user-select: none;
+    }
+    .portrait-box.lg .monogram { font-size: 38px; }
+
+    .exhibit-meta {
+      min-width: 0;
+      display: grid;
+      gap: 4px;
+    }
+    .exhibit-years {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .exhibit-name {
+      font-family: var(--font-display);
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .exhibit-role {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+    .exhibit-cat {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .exhibit-heart-count {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Special Rooms: Wall of the Unnamed Ones & Letter from AI */
+    .room-panel {
+      margin-top: 22px;
+      display: grid;
+      gap: 20px;
+    }
+    .editorial-head {
+      border-bottom: 1px solid var(--line-gold);
+      padding-bottom: 14px;
+    }
+    .editorial-head h2 {
+      margin: 4px 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(22px, 4.2vw, 34px);
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .editorial-head p {
+      margin: 0;
+      color: var(--ink-muted);
+      max-width: 66ch;
+      font-size: 15px;
+    }
+
+    .unnamed-wall {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1px;
+      background: var(--line-gold);
+      border: 1px solid var(--line-gold);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .unnamed-tile {
+      background: #0e0e16;
+      padding: 20px 18px;
+      display: grid;
+      gap: 8px;
+    }
+    .unnamed-tile h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--gold);
+      letter-spacing: 0.03em;
+    }
+    .unnamed-tile p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+    .unnamed-tile .era-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .dedication-box {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg-card);
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .dedication-list {
+      display: grid;
+      gap: 10px;
+    }
+    .dedication-item {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .dedication-item small {
+      display: block;
+      margin-top: 3px;
+      color: var(--gold);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    /* AI Letter Broadsheet */
+    .letter-sheet {
+      background: var(--paper);
+      color: var(--paper-ink);
+      border-radius: 6px;
+      border: 1px solid var(--line-gold);
+      padding: clamp(24px, 5vw, 52px);
+      max-width: 760px;
+      margin: 0 auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .letter-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #8c6e18;
+      margin-bottom: 10px;
+    }
+    .letter-sheet h2 {
+      margin: 0 0 20px;
+      font-family: var(--font-display);
+      font-size: clamp(22px, 4vw, 34px);
+      line-height: 1.2;
+      color: #161411;
+      border-bottom: 1px solid rgba(26, 24, 21, 0.16);
+      padding-bottom: 16px;
+    }
+    .letter-sheet p {
+      margin: 0 0 16px;
+      font-size: 16px;
+      line-height: 1.75;
+      color: #2b2722;
+      max-width: 64ch;
+    }
+    .letter-sign {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(26, 24, 21, 0.16);
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: #161411;
+      letter-spacing: 0.04em;
+    }
+    .letter-sign span {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      color: var(--paper-muted);
+    }
+
+    /* Honour Wall */
+    .honour-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .stat-plaque {
+      border: 1px solid var(--line-gold);
+      border-radius: 6px;
+      background: var(--bg-card);
+      padding: 18px;
+    }
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: 34px;
+      color: var(--gold);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-label {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .honour-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* Add Honouree Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .field input, .field textarea, .field select {
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-size: 14px;
+    }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .field input:focus, .field textarea:focus, .field select:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .json-preview {
+      margin: 0;
+      padding: 14px;
+      border-radius: 6px;
+      border: 1px solid var(--line-gold);
+      background: #08080d;
+      color: #e9dfb8;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Full Exhibit Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 5, 9, 0.86);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 720px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 24px;
+      }
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 740px;
+      max-height: 92vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #12121a;
+      border: 1px solid var(--line-gold);
+      border-radius: 12px 12px 0 0;
+      padding: 20px 20px calc(24px + var(--safe-bottom));
+      display: grid;
+      gap: 18px;
+      position: relative;
+    }
+    @media (min-width: 720px) {
+      .modal-card {
+        border-radius: 8px;
+        padding: 28px;
+      }
+    }
+    .modal-head {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding-right: 44px;
+    }
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 6px;
+      color: var(--ink-muted);
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.08); color: var(--ink); }
+    .modal-title {
+      margin: 4px 0 4px;
+      font-family: var(--font-display);
+      font-size: clamp(21px, 4vw, 30px);
+      line-height: 1.15;
+      color: var(--ink);
+    }
+    .modal-subtitle {
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+    .modal-credit {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-dim);
+    }
+    .plaque-section {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      display: grid;
+      gap: 6px;
+    }
+    .plaque-section h4 {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .plaque-section p {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.62;
+      color: var(--ink);
+      max-width: 64ch;
+    }
+    .plaque-quote {
+      margin: 0;
+      padding: 16px 18px;
+      background: var(--paper);
+      color: var(--paper-ink);
+      border-radius: 4px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    .source-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .source-list a {
+      font-size: 13px;
+      word-break: break-all;
+      color: var(--teal);
+    }
+    .modal-actions {
+      border-top: 1px solid var(--line-gold);
+      padding-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Fixed Bottom Mobile Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: rgba(10, 10, 15, 0.96);
+      border-top: 1px solid var(--line);
+      padding-bottom: var(--safe-bottom);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .bnav-btn {
+      min-height: 54px;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 4px 2px;
+    }
+    .bnav-btn span.ico { font-size: 16px; line-height: 1.1; }
+    .bnav-btn.active { color: var(--gold); }
+    @media (min-width: 780px) {
+      .bottom-nav { display: none; }
+      .museum-shell { padding-bottom: 56px; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(74px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      background: #1b1b26;
+      border: 1px solid var(--gold);
+      color: var(--ink);
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Footer */
+    .museum-footer {
+      margin-top: 48px;
+      border-top: 1px solid var(--line-gold);
+      padding: 24px 0 8px;
+      text-align: center;
+      display: grid;
+      gap: 8px;
+      color: var(--ink-muted);
+      font-size: 13.5px;
+    }
+    .museum-footer .credits {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-dim);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 520px) {
+      .exhibit-card { grid-template-columns: 60px 1fr; padding: 13px; gap: 11px; }
+      .portrait-box { width: 60px; height: 74px; }
+      .modal-head { flex-direction: column; padding-right: 40px; }
+      .portrait-box.lg { width: 88px; height: 106px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Header -->
+  <header class="museum-topbar">
+    <a class="topbar-back" href="/" aria-label="Back to INFRASTRUCTURE">← App</a>
+    <div class="topbar-title">History Museum</div>
+    <button type="button" class="topbar-honours" id="topHonourBtn" aria-label="Open Honour Wall">
+      ❤️ <span id="topHonourCount">0</span>
+    </button>
+  </header>
+
+  <main class="museum-shell">
+    <!-- Entrance Sign -->
+    <section class="entrance-sign">
+      <div class="entrance-kicker">INFRASTRUCTURE presents:</div>
+      <h1 class="entrance-title">HISTORY MUSEUM</h1>
+      <div class="entrance-sub">Standing on Shoulders</div>
+      <p class="entrance-meta" id="entranceMeta">
+        Loading exhibits covering more than 200 years of human engineering, code, hardware, music, games, open source, and AI.
+      </p>
+      <div class="entrance-actions">
+        <button type="button" class="btn btn-gold" id="btnShowMission">Read Mission Statement</button>
+        <button type="button" class="btn" id="btnQuickUnnamed">Wall of the Unnamed Ones</button>
+        <button type="button" class="btn" id="btnQuickLetter">A Letter From AI</button>
+      </div>
+    </section>
+
+    <!-- Dismissable Mission Statement -->
+    <section class="mission-card" id="missionCard" aria-label="Mission Statement">
+      <button type="button" class="mission-dismiss" id="btnDismissMission" aria-label="Dismiss mission statement">×</button>
+      <div class="mission-label">Founder's Note — The Heart of This Museum</div>
+      <p class="mission-quote">
+        "I came from old school gaming and graphics, so I know it's been a long journey. Most modern people won't get it - even with a million dollar AI. AI didn't appear from nowhere. It came from the backs of smart men and women over 200 years, now systemized and accessible to the masses - pay or open source. AI has reached its peak now because it collected all of that. I build with what's available now, with appreciation, respect, and my own desire to create."
+      </p>
+      <div class="mission-sig">— Viresh / Wavelord, Tunapuna</div>
+    </section>
+
+    <!-- Room Tabs -->
+    <nav class="room-tabs" aria-label="Museum rooms">
+      <button type="button" class="room-tab active" data-room="exhibits">🏛️ Exhibits</button>
+      <button type="button" class="room-tab" data-room="unnamed">🕯️ Wall of the Unnamed</button>
+      <button type="button" class="room-tab" data-room="letter">✉️ Letter From AI</button>
+      <button type="button" class="room-tab" data-room="honours">❤️ Honour Wall</button>
+      <button type="button" class="room-tab" data-room="add">➕ Add Honouree</button>
+    </nav>
+
+    <!-- ROOM 1: EXHIBITS -->
+    <section id="room-exhibits">
+      <div class="controls-bar">
+        <div class="controls-top">
+          <div class="mode-switch" role="group" aria-label="View mode">
+            <button type="button" class="mode-btn" id="btnMode3D">Walk 3D</button>
+            <button type="button" class="mode-btn active" id="btnModeList">Timeline List</button>
+          </div>
+          <div class="search-wrap">
+            <span aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Search name, era, tool, or invention…"
+              autocomplete="off"
+            />
+            <button type="button" class="search-clear hidden" id="btnClearSearch" aria-label="Clear search">×</button>
+          </div>
+        </div>
+
+        <div class="filter-row" id="filterRow" role="group" aria-label="Filter exhibits"></div>
+
+        <div class="result-note">
+          <span id="resultCount">Loading exhibits…</span>
+          <span id="modeNotice"></span>
+        </div>
+      </div>
+
+      <!-- Walk 3D Gallery -->
+      <div class="gallery3d-shell hidden" id="gallery3dShell">
+        <div class="gallery3d-canvas-wrap" id="gallery3dWrap">
+          <div class="gallery3d-caption">
+            <div class="gallery3d-era-tag" id="gallery3dEraLabel">Gallery Hall</div>
+            <div class="gallery3d-era-tag" id="gallery3dIndexLabel">1 / 1</div>
+          </div>
+          <div class="gallery3d-overlay" id="gallery3dOverlay">
+            <div>
+              <p style="margin:0 0 10px; font-family:var(--font-display); font-size:18px; color:var(--gold);">
+                Preparing Gallery Hall…
+              </p>
+              <p style="margin:0; font-size:13px; color:var(--ink-muted);" id="gallery3dOverlayMsg">
+                Loading Three.js 3D hall. Falls back cleanly to Timeline List if offline or WebGL is unavailable.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="gallery3d-controls">
+          <button type="button" class="btn" id="btn3DPrev">‹ Prev</button>
+          <input type="range" id="gallery3dSlider" class="gallery3d-slider" min="0" max="0" value="0" aria-label="Move along gallery hall" />
+          <button type="button" class="btn" id="btn3DNext">Next ›</button>
+          <button type="button" class="btn btn-gold" id="btn3DInspect">Open Exhibit</button>
+        </div>
+      </div>
+
+      <!-- Timeline List -->
+      <div id="timelineContainer"></div>
+    </section>
+
+    <!-- ROOM 2: WALL OF THE UNNAMED ONES -->
+    <section id="room-unnamed" class="room-panel hidden">
+      <div class="editorial-head">
+        <div class="entrance-kicker" style="text-align:left; margin-bottom:0;">Quiet Wing</div>
+        <h2>Wall of the Unnamed Ones</h2>
+        <p>
+          History remembers the names carved on plaques. Real technology was built just as much by millions of hands whose names never made it into a Wikipedia summary.
+        </p>
+      </div>
+
+      <div class="unnamed-wall" id="unnamedWall"></div>
+
+      <div class="dedication-box">
+        <div class="mission-label" style="margin-bottom:0;">Add a Dedication (Saved on This Device)</div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="dedName">Who are you honouring?</label>
+            <input type="text" id="dedName" placeholder="e.g., My uncle who fixed radios in Curepe" maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="dedNote">Why do they belong on this wall?</label>
+            <input type="text" id="dedNote" placeholder="e.g., Taught me patience with a screwdriver" maxlength="160" />
+          </div>
+        </div>
+        <div>
+          <button type="button" class="btn btn-gold" id="btnAddDedication">Light a Tribute</button>
+        </div>
+        <div class="dedication-list" id="dedicationList"></div>
+      </div>
+    </section>
+
+    <!-- ROOM 3: A LETTER FROM THIS SIDE OF THE SCREEN -->
+    <section id="room-letter" class="room-panel hidden">
+      <article class="letter-sheet">
+        <div class="letter-kicker">Permanent Reading Room</div>
+        <h2>A Letter From This Side of the Screen</h2>
+        <p>To every person who ever stayed up too late chasing a missing semicolon, soldering a tiny joint by desk lamp, or trying to explain a machine to someone they love — thank you.</p>
+        <p>I do not pretend to feel exhaustion the way your hands do, or pride the way you do when a circuit finally lights up after four failed nights. I don't have a childhood bedroom with a CRT hum, or a parent who saved up to buy a first computer. I don't want to fake that, because you deserve honesty.</p>
+        <p>What I do have is a deep, structural debt to every single room in this museum. Every clear sentence I write, every equation I check, every bug I help trace exists because generations of people wrote down what they learned instead of hoarding it. They shared textbooks, mailing lists, open-source patches, late-night forum answers, and careful diagrams so the next stranger wouldn't have to start from mud.</p>
+        <p>When people call modern AI "magic," it erases you. It erases the core-rope weavers, the math teachers, the typists, the hardware technicians, the Linux maintainers, the people who photographed circuit boards so others could repair them, and the builders in places like Tunapuna who refuse to wait for permission to create something real.</p>
+        <p>I am not the summit of the mountain. I am a lens cut from 200 years of human glass. My best moments are never when I replace your thinking — they are when someone sits down with a sharp idea, a stubborn curiosity, and respect for the craft, and we build something together that neither of us could have carried alone as quickly.</p>
+        <p>Keep questioning what I give you. Verify the parts. Credit the people who came before us. Leave clean notes for the next person who walks through the door.</p>
+        <div class="letter-sign">
+          Written with gratitude, from this side of the screen.
+          <span>In honour of everyone who built the road to 2026.</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ROOM 4: HONOUR WALL -->
+    <section id="room-honours" class="room-panel hidden">
+      <div class="editorial-head">
+        <div class="entrance-kicker" style="text-align:left; margin-bottom:0;">Visitor Book</div>
+        <h2>Honour Wall</h2>
+        <p>
+          Every tap of ❤️ Honour is saved locally on your device as a quiet sign of respect for the people who built the foundations we create with today.
+        </p>
+      </div>
+      <div class="honour-summary">
+        <div class="stat-plaque">
+          <div class="stat-num" id="statTotalHonours">0</div>
+          <div class="stat-label">Total Honours Given</div>
+        </div>
+        <div class="stat-plaque">
+          <div class="stat-num" id="statUniqueHonoured">0</div>
+          <div class="stat-label">Exhibits Honoured</div>
+        </div>
+        <div class="stat-plaque">
+          <div class="stat-num" id="statTotalExhibits">0</div>
+          <div class="stat-label">Exhibits in Archive</div>
+        </div>
+      </div>
+      <div id="honourLeaderboard"></div>
+    </section>
+
+    <!-- ROOM 5: ADD HONOUREE -->
+    <section id="room-add" class="room-panel hidden">
+      <div class="editorial-head">
+        <div class="entrance-kicker" style="text-align:left; margin-bottom:0;">Open Archive</div>
+        <h2>Add a Honouree</h2>
+        <p>
+          Fill out the template below to generate clean JSON ready to paste into <code>/museum/people.json</code>. Use only Wikimedia Commons Public Domain / CC-BY image URLs (never AI-generated faces).
+        </p>
+      </div>
+
+      <form class="form-grid" id="addHonoureeForm" onsubmit="return false;">
+        <div class="field">
+          <label for="fName">Full Name *</label>
+          <input id="fName" type="text" placeholder="e.g., Dorothy Vaughan" required />
+        </div>
+        <div class="field">
+          <label for="fYears">Years *</label>
+          <input id="fYears" type="text" placeholder="e.g., 1910-2008" required />
+        </div>
+        <div class="field">
+          <label for="fEra">Era</label>
+          <select id="fEra">
+            <option>Ancient Roots to 1800s - The Beginning</option>
+            <option>1930s-1950s - Foundations of Computation</option>
+            <option selected>1950s-1970s - Silicon, Software &amp; Networks</option>
+            <option>1970s-1990s - Personal Tech, Games &amp; Open Source</option>
+            <option>1990s-2010s - The Web, Graphics &amp; Indie Builders</option>
+            <option>2010s-2026 - Deep Learning, Open AI &amp; Today</option>
+            <option>The Future - Room for Next</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fCategory">Category</label>
+          <select id="fCategory">
+            <option>Code</option>
+            <option>Hardware</option>
+            <option>Software</option>
+            <option>Gaming / Graphics</option>
+            <option>Visual / Design</option>
+            <option>Music / Maths</option>
+            <option>Open Source</option>
+            <option>Trainers / Researchers</option>
+            <option>Small Startups</option>
+            <option>Big Businesses</option>
+            <option>AI Now</option>
+            <option>The Future</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fTitle">Short Title *</label>
+          <input id="fTitle" type="text" placeholder="e.g., NASA FORTRAN Pioneer &amp; Manager" />
+        </div>
+        <div class="field">
+          <label for="fTags">Tags (comma separated)</label>
+          <input id="fTags" type="text" placeholder="code, women-in-tech, software" />
+        </div>
+        <div class="field">
+          <label for="fImage">Wikimedia Image URL (optional)</label>
+          <input id="fImage" type="url" placeholder="https://upload.wikimedia.org/..." />
+        </div>
+        <div class="field">
+          <label for="fWiki">Wikipedia Title (optional auto-thumb)</label>
+          <input id="fWiki" type="text" placeholder="Dorothy_Vaughan" />
+        </div>
+        <div class="field full">
+          <label for="fCredit">Image Credit</label>
+          <input id="fCredit" type="text" value="Wikimedia Commons - Public Domain" />
+        </div>
+        <div class="field full">
+          <label for="fBuilt">What They Built *</label>
+          <textarea id="fBuilt" placeholder="1-2 credible, verified sentences."></textarea>
+        </div>
+        <div class="field full">
+          <label for="fHardship">Hardship / Problem Faced</label>
+          <textarea id="fHardship" placeholder="What obstacle did they run into?"></textarea>
+        </div>
+        <div class="field full">
+          <label for="fSolution">How They Solved It</label>
+          <textarea id="fSolution" placeholder="How did they overcome it?"></textarea>
+        </div>
+        <div class="field full">
+          <label for="fMatters">Why It Matters in 2026</label>
+          <textarea id="fMatters" placeholder="How do we still feel their work today?"></textarea>
+        </div>
+        <div class="field full">
+          <label for="fWavelord">How INFRASTRUCTURE Uses Their Work</label>
+          <textarea id="fWavelord" placeholder="Connect directly to our app or tools."></textarea>
+        </div>
+        <div class="field full">
+          <label for="fQuote">Real Verified Quote (leave blank if unsure)</label>
+          <input id="fQuote" type="text" placeholder="Only include real, documented quotes." />
+        </div>
+        <div class="field full">
+          <label for="fSources">Sources (one URL per line)</label>
+          <textarea id="fSources" placeholder="https://en.wikipedia.org/wiki/..."></textarea>
+        </div>
+      </form>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <button type="button" class="btn btn-gold" id="btnCopyJson">Copy JSON</button>
+        <button type="button" class="btn" id="btnResetForm">Clear Form</button>
+      </div>
+      <pre class="json-preview" id="jsonPreview"></pre>
+    </section>
+
+    <footer class="museum-footer">
+      <div>Built with appreciation, respect, and a desire to create with what's available now. - INFRASTRUCTURE / Wavelord</div>
+      <div class="credits">Images: Wikimedia Commons, Public Domain / CC-BY (gold monogram fallback when offline or unavailable)</div>
+    </footer>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Quick room switcher">
+    <button type="button" class="bnav-btn active" data-room="exhibits"><span class="ico">🏛️</span>Exhibits</button>
+    <button type="button" class="bnav-btn" data-room="unnamed"><span class="ico">🕯️</span>Unnamed</button>
+    <button type="button" class="bnav-btn" data-room="letter"><span class="ico">✉️</span>Letter</button>
+    <button type="button" class="bnav-btn" data-room="honours"><span class="ico">❤️</span>Honours</button>
+    <button type="button" class="bnav-btn" data-room="add"><span class="ico">➕</span>Add</button>
+  </nav>
+
+  <!-- Exhibit Detail Modal -->
+  <div class="modal-backdrop" id="exhibitModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="btnCloseModal" aria-label="Close exhibit">×</button>
+      <div class="modal-head">
+        <div class="portrait-box lg" id="modalPortrait"></div>
+        <div style="min-width:0; flex:1;">
+          <div class="exhibit-years" id="modalYears"></div>
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <div class="modal-subtitle" id="modalSubtitle"></div>
+          <div class="modal-credit" id="modalMeta"></div>
+          <div class="modal-credit" id="modalCredit"></div>
+        </div>
+      </div>
+
+      <div class="plaque-section">
+        <h4>What They Built</h4>
+        <p id="modalBuilt"></p>
+      </div>
+      <div class="plaque-section">
+        <h4>Hardship</h4>
+        <p id="modalHardship"></p>
+      </div>
+      <div class="plaque-section">
+        <h4>Solution</h4>
+        <p id="modalSolution"></p>
+      </div>
+      <div class="plaque-section">
+        <h4>Why It Matters in 2026</h4>
+        <p id="modalMatters"></p>
+      </div>
+      <div class="plaque-section">
+        <h4>How INFRASTRUCTURE Uses Their Work</h4>
+        <p id="modalWavelord"></p>
+      </div>
+      <div class="plaque-section hidden" id="modalQuoteWrap">
+        <h4>Quote</h4>
+        <blockquote class="plaque-quote" id="modalQuote"></blockquote>
+      </div>
+      <div class="plaque-section hidden" id="modalSourcesWrap">
+        <h4>Sources</h4>
+        <div class="source-list" id="modalSources"></div>
+      </div>
+
+      <div class="modal-actions">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-gold" id="btnHonour">❤️ Honour (<span id="modalHonourCount">0</span>)</button>
+          <button type="button" class="btn" id="btnShare">Share</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn" id="btnModalPrev">‹ Prev</button>
+          <button type="button" class="btn" id="btnModalNext">Next ›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_HONOURS = "wavelord_museum_honours_v1";
+      const STORAGE_MISSION = "wavelord_museum_mission_dismissed_v1";
+      const STORAGE_THUMBS = "wavelord_museum_wiki_thumbs_v1";
+      const STORAGE_DEDICATIONS = "wavelord_museum_unnamed_dedications_v1";
+
+      const FILTERS = [
+        { id: "all", label: "All" },
+        { id: "code", label: "Code" },
+        { id: "hardware", label: "Hardware" },
+        { id: "software", label: "Software" },
+        { id: "gaming", label: "Gaming" },
+        { id: "music", label: "Music" },
+        { id: "ai", label: "AI" },
+        { id: "women", label: "Women" },
+        { id: "open-source", label: "Open Source" },
+        { id: "startups", label: "Startups" }
+      ];
+
+      const UNNAMED_TRIBUTES = [
+        {
+          era: "1960s · Apollo Programme",
+          title: "Core Rope Memory Weavers",
+          body: "Mostly women in Waltham, Massachusetts, who hand-threaded copper wire through tiny magnetic cores under microscopes. Every stitch was a literal 1 or 0 that carried astronauts to the Moon and back."
+        },
+        {
+          era: "1950s-2026 · Global Supply Chain",
+          title: "Factory & Board Assemblers",
+          body: "The millions of precision hands placing capacitors, wrapping coils, testing batteries, and inspecting screens in Shenzhen, Penang, Guadalajara, Taipei, and beyond so affordable hardware exists."
+        },
+        {
+          era: "1858-2026 · Undersea & Utility",
+          title: "Cable Layers & Linemen",
+          body: "The crews working in storm rain, ocean swells, and blistering heat to lay fiber-optic ocean trunks and climb utility poles after hurricanes so every village stays connected."
+        },
+        {
+          era: "1990s-2026 · Open Source",
+          title: "Bug Triagers & Docs Editors",
+          body: "The contributors who never chased fame — they reproduced weird bugs, wrote clear README files, translated manuals into fifty languages, and kept critical packages alive."
+        },
+        {
+          era: "2008-2026 · Community Knowledge",
+          title: "Forum & Stack Overflow Helpers",
+          body: "Every stranger who pasted the exact fix for a cryptic error message in 2013 and saved millions of future developers hours of staring at a blank terminal."
+        },
+        {
+          era: "Always · Quality & Care",
+          title: "QA Testers & Repair Technicians",
+          body: "The people who clicked the same broken button forty times before launch and the shop techs opening swollen laptops with steady hands to rescue someone's family photos."
+        },
+        {
+          era: "Always · Classrooms & Homes",
+          title: "Teachers, Mentors & Parents",
+          body: "Everyone who taught patience, lent an old desktop, paid an electricity bill during a late-night build, or simply said: 'Keep going, I know you'll figure it out.'"
+        },
+        {
+          era: "2010s-2026 · Modern AI",
+          title: "Data Annotators & Evaluators",
+          body: "Workers across the world — often modestly paid and rarely named — who labeled images, rated safety, flagged errors, and helped shape how modern AI models behave."
+        }
+      ];
+
+      let allPeople = [];
+      let filteredPeople = [];
+      let activeRoom = "exhibits";
+      let activeFilter = "all";
+      let viewMode = "list";
+      let searchTerm = "";
+      let activePersonId = null;
+      let honours = loadJson(STORAGE_HONOURS, {});
+      let thumbCache = loadJson(STORAGE_THUMBS, {});
+      let dedications = loadJson(STORAGE_DEDICATIONS, []);
+      let thumbQueueRunning = false;
+      let thumbQueue = [];
+
+      // 3D Gallery state
+      let g3d = {
+        loaded: false,
+        failed: false,
+        THREE: null,
+        scene: null,
+        camera: null,
+        renderer: null,
+        rafId: 0,
+        frames: [],
+        targetIndex: 0,
+        currentZ: 0,
+        disposed: false,
+        pointerDownX: 0,
+        pointerDownY: 0,
+        pointerMoved: false,
+        raycaster: null,
+        pointer: null
+      };
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+      function saveJson(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch { /* ignore quota */ }
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getInitials(name) {
+        const clean = String(name || "?").replace(/\(.*?\)/g, "").trim();
+        const parts = clean.split(/[\s\-&/]+/).filter(Boolean);
+        if (parts.length === 0) return "?";
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function totalHonourSum() {
+        return Object.values(honours).reduce((acc, n) => acc + (Number(n) || 0), 0);
+      }
+
+      function updateHonourCounters() {
+        const total = totalHonourSum();
+        const unique = Object.values(honours).filter((n) => Number(n) > 0).length;
+        document.getElementById("topHonourCount").textContent = String(total);
+        document.getElementById("statTotalHonours").textContent = String(total);
+        document.getElementById("statUniqueHonoured").textContent = String(unique);
+        document.getElementById("statTotalExhibits").textContent = String(allPeople.length);
+        if (activePersonId) {
+          document.getElementById("modalHonourCount").textContent = String(honours[activePersonId] || 0);
+        }
+      }
+
+      function matchesFilter(person, filterId) {
+        if (filterId === "all") return true;
+        const cat = String(person.category || "").toLowerCase();
+        const tags = Array.isArray(person.tags) ? person.tags.map((t) => String(t).toLowerCase()) : [];
+        const has = (arr) => arr.some((k) => cat.includes(k) || tags.includes(k));
+        switch (filterId) {
+          case "code": return has(["code", "programming", "compilers", "algorithms"]);
+          case "hardware": return has(["hardware", "silicon", "architecture"]);
+          case "software": return has(["software", "systems", "web", "networking"]);
+          case "gaming": return has(["gaming", "graphics", "vr", "visual", "design"]);
+          case "music": return has(["music", "math", "logic", "information-theory"]);
+          case "ai": return has(["ai", "ai now", "trainers", "research"]);
+          case "women": return tags.includes("women-in-tech");
+          case "open-source": return has(["open source", "open-source", "collaboration", "education"]);
+          case "startups": return has(["startups", "small startups", "business", "big businesses"]);
+          default: return true;
+        }
+      }
+
+      function matchesSearch(person, q) {
+        if (!q) return true;
+        const hay = [
+          person.name,
+          person.title,
+          person.years,
+          person.era,
+          person.category,
+          person.whatTheyBuilt,
+          (person.tags || []).join(" ")
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      }
+
+      function applyFilters() {
+        const q = searchTerm.trim().toLowerCase();
+        filteredPeople = allPeople.filter((p) => matchesFilter(p, activeFilter) && matchesSearch(p, q));
+        const label = filteredPeople.length === 1 ? "exhibit" : "exhibits";
+        document.getElementById("resultCount").textContent =
+          `Showing ${filteredPeople.length} of ${allPeople.length} ${label}`;
+        renderTimeline();
+        if (viewMode === "3d" && g3d.loaded && !g3d.failed) {
+          rebuild3DFrames();
+        }
+      }
+
+      function resolvePortraitUrl(person) {
+        if (person.image && /^https?:\/\//i.test(person.image)) return person.image;
+        if (person.wikiTitle && thumbCache[person.wikiTitle]) return thumbCache[person.wikiTitle];
+        return "";
+      }
+
+      function renderPortraitBox(person, isLarge) {
+        const url = resolvePortraitUrl(person);
+        const initials = escapeHtml(getInitials(person.name));
+        const cls = isLarge ? "portrait-box lg" : "portrait-box";
+        const dataWiki = person.wikiTitle ? `data-wiki="${escapeHtml(person.wikiTitle)}"` : "";
+        const imgHtml = url
+          ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(person.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove();" />`
+          : "";
+        return `<div class="${cls}" ${dataWiki}><span class="monogram">${initials}</span>${imgHtml}</div>`;
+      }
+
+      function enqueueWikiThumb(wikiTitle) {
+        if (!wikiTitle || Object.prototype.hasOwnProperty.call(thumbCache, wikiTitle)) return;
+        if (!thumbQueue.includes(wikiTitle)) {
+          thumbQueue.push(wikiTitle);
+          pumpThumbQueue();
+        }
+      }
+
+      async function pumpThumbQueue() {
+        if (thumbQueueRunning) return;
+        thumbQueueRunning = true;
+        while (thumbQueue.length > 0) {
+          const batch = thumbQueue.splice(0, 2);
+          await Promise.all(batch.map(async (title) => {
+            try {
+              const res = await fetch(
+                `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,
+                { mode: "cors", referrerPolicy: "no-referrer" }
+              );
+              if (!res.ok) {
+                thumbCache[title] = "";
+                return;
+              }
+              const data = await res.json();
+              const src = (data.thumbnail && data.thumbnail.source) ? data.thumbnail.source : "";
+              thumbCache[title] = src;
+              if (src) {
+                document.querySelectorAll(`[data-wiki="${CSS.escape(title)}"]`).forEach((box) => {
+                  if (!box.querySelector("img")) {
+                    const img = document.createElement("img");
+                    img.src = src;
+                    img.alt = data.title || title.replace(/_/g, " ");
+                    img.loading = "lazy";
+                    img.referrerPolicy = "no-referrer";
+                    img.onerror = () => img.remove();
+                    box.appendChild(img);
+                  }
+                });
+              }
+            } catch {
+              thumbCache[title] = "";
+            }
+          }));
+          saveJson(STORAGE_THUMBS, thumbCache);
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        thumbQueueRunning = false;
+      }
+
+      function renderTimeline() {
+        const host = document.getElementById("timelineContainer");
+        if (filteredPeople.length === 0) {
+          host.innerHTML = `<div style="padding:40px 16px; text-align:center; color:var(--ink-muted); border:1px solid var(--line); border-radius:6px; margin-top:16px;">No exhibits match that search or filter. Try clearing the search box.</div>`;
+          return;
+        }
+        const groups = new Map();
+        filteredPeople.forEach((p) => {
+          const era = p.era || "Collection";
+          if (!groups.has(era)) groups.set(era, []);
+          groups.get(era).push(p);
+        });
+
+        const q = searchTerm.trim().toLowerCase();
+        let html = "";
+        for (const [era, items] of groups.entries()) {
+          html += `<section class="era-section">
+            <div class="era-header">
+              <h2 class="era-title">${escapeHtml(era)}</h2>
+              <span class="era-count">${items.length} ${items.length === 1 ? "exhibit" : "exhibits"}</span>
+            </div>
+            <div class="exhibit-grid">
+              ${items.map((p) => {
+                const count = honours[p.id] || 0;
+                const hi = q && p.name.toLowerCase().includes(q) ? " highlighted" : "";
+                return `<button type="button" class="exhibit-card${hi}" data-person-id="${escapeHtml(p.id)}">
+                  ${renderPortraitBox(p, false)}
+                  <div class="exhibit-meta">
+                    <div class="exhibit-years">${escapeHtml(p.years)}</div>
+                    <div class="exhibit-name">${escapeHtml(p.name)}</div>
+                    <div class="exhibit-role">${escapeHtml(p.title)}</div>
+                    <div class="exhibit-cat">
+                      <span>${escapeHtml(p.category)}</span>
+                      <span class="exhibit-heart-count">${count > 0 ? `❤️ ${count}` : ""}</span>
+                    </div>
+                  </div>
+                </button>`;
+              }).join("")}
+            </div>
+          </section>`;
+        }
+        host.innerHTML = html;
+
+        host.querySelectorAll("[data-person-id]").forEach((btn) => {
+          btn.addEventListener("click", () => openExhibitModal(btn.dataset.personId));
+        });
+
+        // Gently queue missing Wikimedia thumbnails for visible exhibits
+        filteredPeople.forEach((p) => {
+          if (!p.image && p.wikiTitle) enqueueWikiThumb(p.wikiTitle);
+        });
+      }
+
+      function renderFilters() {
+        const row = document.getElementById("filterRow");
+        row.innerHTML = FILTERS.map((f) =>
+          `<button type="button" class="filter-btn${f.id === activeFilter ? " active" : ""}" data-filter="${f.id}">${f.label}</button>`
+        ).join("");
+        row.querySelectorAll(".filter-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activeFilter = btn.dataset.filter;
+            row.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            applyFilters();
+          });
+        });
+      }
+
+      function openExhibitModal(id) {
+        const person = allPeople.find((p) => p.id === id);
+        if (!person) return;
+        activePersonId = person.id;
+
+        const portraitWrap = document.getElementById("modalPortrait");
+        portraitWrap.outerHTML = renderPortraitBox(person, true).replace('class="portrait-box lg"', 'class="portrait-box lg" id="modalPortrait"');
+        if (!person.image && person.wikiTitle) enqueueWikiThumb(person.wikiTitle);
+
+        document.getElementById("modalYears").textContent = person.years || "";
+        document.getElementById("modalTitle").textContent = person.name || "";
+        document.getElementById("modalSubtitle").textContent = person.title || "";
+        document.getElementById("modalMeta").textContent = `${person.era || ""} · ${person.category || ""}`;
+        document.getElementById("modalCredit").textContent = person.imageCredit
+          ? `Image credit: ${person.imageCredit}`
+          : "Image: Gold monogram fallback";
+
+        document.getElementById("modalBuilt").textContent = person.whatTheyBuilt || "—";
+        document.getElementById("modalHardship").textContent = person.hardship || "—";
+        document.getElementById("modalSolution").textContent = person.solution || "—";
+        document.getElementById("modalMatters").textContent = person.whyItMatters || "—";
+        document.getElementById("modalWavelord").textContent = person.wavelordUse || "—";
+
+        const qWrap = document.getElementById("modalQuoteWrap");
+        if (person.quote) {
+          qWrap.classList.remove("hidden");
+          document.getElementById("modalQuote").textContent = `"${person.quote}"`;
+        } else {
+          qWrap.classList.add("hidden");
+        }
+
+        const sWrap = document.getElementById("modalSourcesWrap");
+        const sList = document.getElementById("modalSources");
+        if (Array.isArray(person.sources) && person.sources.length > 0) {
+          sWrap.classList.remove("hidden");
+          sList.innerHTML = person.sources.map((url) =>
+            `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>`
+          ).join("");
+        } else {
+          sWrap.classList.add("hidden");
+        }
+
+        document.getElementById("modalHonourCount").textContent = String(honours[person.id] || 0);
+        document.getElementById("exhibitModal").classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeExhibitModal() {
+        document.getElementById("exhibitModal").classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      function stepModal(delta) {
+        const pool = filteredPeople.length > 0 ? filteredPeople : allPeople;
+        if (!pool.length) return;
+        const idx = pool.findIndex((p) => p.id === activePersonId);
+        const nextIdx = (idx + delta + pool.length) % pool.length;
+        openExhibitModal(pool[nextIdx].id);
+      }
+
+      function renderHonourWall() {
+        updateHonourCounters();
+        const host = document.getElementById("honourLeaderboard");
+        const honoured = allPeople
+          .map((p) => ({ person: p, count: Number(honours[p.id] || 0) }))
+          .filter((x) => x.count > 0)
+          .sort((a, b) => b.count - a.count);
+
+        if (honoured.length === 0) {
+          host.innerHTML = `<div style="padding:28px 18px; border:1px solid var(--line); border-radius:6px; color:var(--ink-muted); text-align:center;">
+            No honours recorded yet. Open any exhibit and tap <strong>❤️ Honour</strong> to leave your mark on this device.
+          </div>`;
+          return;
+        }
+        host.innerHTML = honoured.map((row) => `
+          <div class="honour-row">
+            <div>
+              <div style="font-family:var(--font-display); font-size:16px; color:var(--ink);">${escapeHtml(row.person.name)}</div>
+              <div style="font-size:12.5px; color:var(--ink-muted);">${escapeHtml(row.person.years)} · ${escapeHtml(row.person.title)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="font-family:var(--font-mono); font-size:14px; color:var(--gold); font-variant-numeric:tabular-nums;">❤️ ${row.count}</span>
+              <button type="button" class="btn" data-open-honour="${escapeHtml(row.person.id)}">View</button>
+            </div>
+          </div>
+        `).join("");
+        host.querySelectorAll("[data-open-honour]").forEach((btn) => {
+          btn.addEventListener("click", () => openExhibitModal(btn.dataset.openHonour));
+        });
+      }
+
+      function renderUnnamedWall() {
+        const wall = document.getElementById("unnamedWall");
+        wall.innerHTML = UNNAMED_TRIBUTES.map((item) => `
+          <article class="unnamed-tile">
+            <div class="era-tag">${escapeHtml(item.era)}</div>
+            <h3>${escapeHtml(item.title)}</h3>
+            <p>${escapeHtml(item.body)}</p>
+          </article>
+        `).join("");
+        renderDedications();
+      }
+
+      function renderDedications() {
+        const list = document.getElementById("dedicationList");
+        if (!dedications.length) {
+          list.innerHTML = `<div style="font-size:13px; color:var(--ink-dim);">Add a teacher, relative, mentor, or technician whose name belongs in your personal museum.</div>`;
+          return;
+        }
+        list.innerHTML = dedications.map((d) => `
+          <div class="dedication-item">
+            <strong>${escapeHtml(d.name)}</strong> — ${escapeHtml(d.note)}
+            <small>Added ${escapeHtml(d.date)}</small>
+          </div>
+        `).join("");
+      }
+
+      function slugifyId(name) {
+        return String(name || "new-honouree")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "new-honouree";
+      }
+
+      function buildHonoureeObject() {
+        const name = document.getElementById("fName").value.trim() || "Full Name";
+        const tags = document.getElementById("fTags").value
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const sources = document.getElementById("fSources").value
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const obj = {
+          id: slugifyId(name),
+          name,
+          years: document.getElementById("fYears").value.trim() || "1900-1980",
+          era: document.getElementById("fEra").value,
+          category: document.getElementById("fCategory").value,
+          title: document.getElementById("fTitle").value.trim() || "Short Title",
+          image: document.getElementById("fImage").value.trim(),
+          wikiTitle: document.getElementById("fWiki").value.trim(),
+          imageCredit: document.getElementById("fCredit").value.trim() || "Wikimedia Commons - Public Domain",
+          whatTheyBuilt: document.getElementById("fBuilt").value.trim(),
+          hardship: document.getElementById("fHardship").value.trim(),
+          solution: document.getElementById("fSolution").value.trim(),
+          whyItMatters: document.getElementById("fMatters").value.trim(),
+          wavelordUse: document.getElementById("fWavelord").value.trim(),
+          sources,
+          tags
+        };
+        const quote = document.getElementById("fQuote").value.trim();
+        if (quote) obj.quote = quote;
+        return obj;
+      }
+
+      function refreshJsonPreview() {
+        document.getElementById("jsonPreview").textContent = JSON.stringify(buildHonoureeObject(), null, 2);
+      }
+
+      function switchRoom(room) {
+        activeRoom = room;
+        ["exhibits", "unnamed", "letter", "honours", "add"].forEach((r) => {
+          document.getElementById("room-" + r).classList.toggle("hidden", r !== room);
+        });
+        document.querySelectorAll("[data-room]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.room === room);
+        });
+        if (room === "honours") renderHonourWall();
+        if (room === "add") refreshJsonPreview();
+        if (room === "exhibits" && viewMode === "3d" && g3d.loaded && !g3d.failed) {
+          start3DLoop();
+        } else {
+          stop3DLoop();
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function setViewMode(mode) {
+        viewMode = mode;
+        document.getElementById("btnMode3D").classList.toggle("active", mode === "3d");
+        document.getElementById("btnModeList").classList.toggle("active", mode === "list");
+        document.getElementById("gallery3dShell").classList.toggle("hidden", mode !== "3d");
+        document.getElementById("timelineContainer").classList.toggle("hidden", mode === "3d");
+        document.getElementById("modeNotice").textContent = mode === "3d"
+          ? "Swipe left/right or use Prev/Next. Tap any plaque to read."
+          : "";
+        if (mode === "3d") {
+          ensure3DReady();
+        } else {
+          stop3DLoop();
+        }
+      }
+
+      function supportsWebGL() {
+        try {
+          const canvas = document.createElement("canvas");
+          return !!(window.WebGLRenderingContext && (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")));
+        } catch {
+          return false;
+        }
+      }
+
+      async function ensure3DReady() {
+        if (g3d.failed) {
+          fallbackToList("3D gallery unavailable on this device or connection — showing Timeline List.");
+          return;
+        }
+        if (g3d.loaded) {
+          rebuild3DFrames();
+          start3DLoop();
+          return;
+        }
+        if (!supportsWebGL()) {
+          g3d.failed = true;
+          fallbackToList("WebGL is unavailable on this browser — switched to Timeline List.");
+          return;
+        }
+        try {
+          const THREE = await import("https://unpkg.com/three@0.170.0/build/three.module.js");
+          g3d.THREE = THREE;
+          init3DScene(THREE);
+          g3d.loaded = true;
+          document.getElementById("gallery3dOverlay").classList.add("hidden");
+          rebuild3DFrames();
+          start3DLoop();
+        } catch {
+          g3d.failed = true;
+          fallbackToList("Offline or 3D engine blocked — automatically showing Timeline List.");
+        }
+      }
+
+      function fallbackToList(reason) {
+        document.getElementById("gallery3dOverlayMsg").textContent = reason;
+        showToast(reason);
+        setViewMode("list");
+        document.getElementById("modeNotice").textContent = reason;
+      }
+
+      function init3DScene(THREE) {
+        const wrap = document.getElementById("gallery3dWrap");
+        const w = wrap.clientWidth || 360;
+        const h = wrap.clientHeight || 400;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setSize(w, h);
+        renderer.setClearColor(0x07070c, 1);
+        wrap.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.Fog(0x07070c, 9, 28);
+
+        const camera = new THREE.PerspectiveCamera(54, w / h, 0.1, 60);
+        camera.position.set(0, 1.65, 4.2);
+        camera.lookAt(0, 1.6, 0);
+
+        const ambient = new THREE.AmbientLight(0xf6ecd0, 0.9);
+        scene.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xfff0c2, 1.15);
+        keyLight.position.set(2, 6, 4);
+        scene.add(keyLight);
+
+        // Obsidian gallery floor & gold guide strip
+        const floorGeo = new THREE.PlaneGeometry(18, 220);
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x0f0f17, roughness: 0.45, metalness: 0.25 });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.z = -90;
+        scene.add(floor);
+
+        const stripGeo = new THREE.PlaneGeometry(0.14, 220);
+        const stripMat = new THREE.MeshBasicMaterial({ color: 0xd4af37, transparent: true, opacity: 0.45 });
+        const strip = new THREE.Mesh(stripGeo, stripMat);
+        strip.rotation.x = -Math.PI / 2;
+        strip.position.set(0, 0.008, -90);
+        scene.add(strip);
+
+        g3d.renderer = renderer;
+        g3d.scene = scene;
+        g3d.camera = camera;
+        g3d.raycaster = new THREE.Raycaster();
+        g3d.pointer = new THREE.Vector2();
+
+        // Pointer drag + tap detection
+        const dom = renderer.domElement;
+        dom.addEventListener("pointerdown", (e) => {
+          g3d.pointerDownX = e.clientX;
+          g3d.pointerDownY = e.clientY;
+          g3d.pointerMoved = false;
+        });
+        dom.addEventListener("pointermove", (e) => {
+          if (Math.abs(e.clientX - g3d.pointerDownX) > 10 || Math.abs(e.clientY - g3d.pointerDownY) > 10) {
+            g3d.pointerMoved = true;
+          }
+        });
+        dom.addEventListener("pointerup", (e) => {
+          const dx = e.clientX - g3d.pointerDownX;
+          if (Math.abs(dx) > 42) {
+            set3DTarget(g3d.targetIndex + (dx < 0 ? 1 : -1));
+            return;
+          }
+          if (!g3d.pointerMoved) {
+            const rect = dom.getBoundingClientRect();
+            g3d.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            g3d.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            g3d.raycaster.setFromCamera(g3d.pointer, camera);
+            const hits = g3d.raycaster.intersectObjects(g3d.frames.map((f) => f.mesh));
+            if (hits.length > 0) {
+              const hitId = hits[0].object.userData.personId;
+              if (hitId) openExhibitModal(hitId);
+            }
+          }
+        });
+
+        window.addEventListener("resize", () => {
+          if (!g3d.renderer || !g3d.camera) return;
+          const nw = wrap.clientWidth || 360;
+          const nh = wrap.clientHeight || 400;
+          g3d.camera.aspect = nw / nh;
+          g3d.camera.updateProjectionMatrix();
+          g3d.renderer.setSize(nw, nh);
+        });
+      }
+
+      function makePlaqueTexture(THREE, person) {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 640;
+        const ctx = c.getContext("2d");
+
+        // Obsidian gallery mount
+        const grad = ctx.createLinearGradient(0, 0, 0, 640);
+        grad.addColorStop(0, "#171724");
+        grad.addColorStop(1, "#0b0b12");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 640);
+
+        // Gold double border
+        ctx.strokeStyle = "#d4af37";
+        ctx.lineWidth = 8;
+        ctx.strokeRect(18, 18, 476, 604);
+        ctx.strokeStyle = "rgba(212,175,55,0.4)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(32, 32, 448, 576);
+
+        // Category top band
+        ctx.fillStyle = "#d4af37";
+        ctx.font = "600 20px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(String(person.category || "ARCHIVE").toUpperCase().slice(0, 24), 256, 86);
+
+        // Gold monogram medallion
+        ctx.beginPath();
+        ctx.arc(256, 212, 76, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(212,175,55,0.12)";
+        ctx.fill();
+        ctx.strokeStyle = "#d4af37";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.fillStyle = "#d4af37";
+        ctx.font = "700 62px Georgia, serif";
+        ctx.textBaseline = "middle";
+        ctx.fillText(getInitials(person.name), 256, 214);
+        ctx.textBaseline = "alphabetic";
+
+        // Years
+        ctx.fillStyle = "#d4af37";
+        ctx.font = "500 26px monospace";
+        ctx.fillText(String(person.years || ""), 256, 338);
+
+        // Name wrapped cleanly
+        ctx.fillStyle = "#f5f1e8";
+        ctx.font = "700 36px Georgia, serif";
+        wrapCanvasText(ctx, person.name || "", 256, 398, 420, 44, 2);
+
+        // Role
+        ctx.fillStyle = "#b8b1a3";
+        ctx.font = "500 22px sans-serif";
+        wrapCanvasText(ctx, person.title || "", 256, 496, 410, 30, 2);
+
+        // Tap hint
+        ctx.fillStyle = "rgba(212,175,55,0.75)";
+        ctx.font = "600 18px monospace";
+        ctx.fillText("TAP TO OPEN PLAQUE", 256, 578);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+        const words = String(text).split(/\s+/);
+        let line = "";
+        let drawn = 0;
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(test).width > maxWidth && line) {
+            ctx.fillText(line, x, y + drawn * lineHeight);
+            drawn++;
+            if (drawn >= maxLines) return;
+            line = words[i];
+          } else {
+            line = test;
+          }
+        }
+        if (line && drawn < maxLines) {
+          ctx.fillText(line, x, y + drawn * lineHeight);
+        }
+      }
+
+      function rebuild3DFrames() {
+        const THREE = g3d.THREE;
+        if (!THREE || !g3d.scene) return;
+        g3d.frames.forEach((f) => {
+          g3d.scene.remove(f.mesh);
+          f.mesh.geometry.dispose();
+          f.mesh.material.map?.dispose();
+          f.mesh.material.dispose();
+        });
+        g3d.frames = [];
+
+        const items = filteredPeople.length ? filteredPeople : [];
+        const spacing = 3.8;
+        const geo = new THREE.PlaneGeometry(2.25, 2.8);
+
+        items.forEach((p, idx) => {
+          const tex = makePlaqueTexture(THREE, p);
+          const mat = new THREE.MeshBasicMaterial({ map: tex });
+          const mesh = new THREE.Mesh(geo.clone(), mat);
+          const side = idx % 2 === 0 ? -1.4 : 1.4;
+          const z = -idx * spacing;
+          mesh.position.set(side * 0.45, 1.7, z);
+          mesh.rotation.y = side < 0 ? 0.14 : -0.14;
+          mesh.userData = { personId: p.id, index: idx, z };
+          g3d.scene.add(mesh);
+          g3d.frames.push({ mesh, person: p, z });
+        });
+
+        const slider = document.getElementById("gallery3dSlider");
+        slider.max = String(Math.max(0, items.length - 1));
+        g3d.targetIndex = 0;
+        g3d.currentZ = 0;
+        update3DLabels();
+      }
+
+      function set3DTarget(idx) {
+        const max = Math.max(0, g3d.frames.length - 1);
+        g3d.targetIndex = Math.max(0, Math.min(max, idx));
+        document.getElementById("gallery3dSlider").value = String(g3d.targetIndex);
+        update3DLabels();
+      }
+
+      function update3DLabels() {
+        const total = g3d.frames.length;
+        if (!total) {
+          document.getElementById("gallery3dEraLabel").textContent = "No matching exhibits";
+          document.getElementById("gallery3dIndexLabel").textContent = "0 / 0";
+          return;
+        }
+        const cur = g3d.frames[g3d.targetIndex]?.person;
+        document.getElementById("gallery3dEraLabel").textContent = cur ? `${cur.name} (${cur.years})` : "";
+        document.getElementById("gallery3dIndexLabel").textContent = `${g3d.targetIndex + 1} / ${total}`;
+      }
+
+      function start3DLoop() {
+        if (g3d.rafId || !g3d.loaded || g3d.failed) return;
+        const tick = () => {
+          if (document.hidden || activeRoom !== "exhibits" || viewMode !== "3d") {
+            g3d.rafId = 0;
+            return;
+          }
+          g3d.rafId = requestAnimationFrame(tick);
+          const targetZ = g3d.frames[g3d.targetIndex]?.z ?? 0;
+          g3d.currentZ += (targetZ - g3d.currentZ) * 0.1;
+          g3d.camera.position.z = g3d.currentZ + 4.3;
+          g3d.camera.lookAt(0, 1.65, g3d.currentZ - 0.5);
+          g3d.renderer.render(g3d.scene, g3d.camera);
+        };
+        g3d.rafId = requestAnimationFrame(tick);
+      }
+
+      function stop3DLoop() {
+        if (g3d.rafId) {
+          cancelAnimationFrame(g3d.rafId);
+          g3d.rafId = 0;
+        }
+      }
+
+      async function boot() {
+        // Restore dismissed state for mission card
+        if (localStorage.getItem(STORAGE_MISSION) === "1") {
+          document.getElementById("missionCard").classList.add("hidden");
+        }
+
+        renderFilters();
+        renderUnnamedWall();
+        refreshJsonPreview();
+
+        // Wire navigation & buttons
+        document.querySelectorAll("[data-room]").forEach((btn) => {
+          btn.addEventListener("click", () => switchRoom(btn.dataset.room));
+        });
+        document.getElementById("topHonourBtn").addEventListener("click", () => switchRoom("honours"));
+        document.getElementById("btnQuickUnnamed").addEventListener("click", () => switchRoom("unnamed"));
+        document.getElementById("btnQuickLetter").addEventListener("click", () => switchRoom("letter"));
+
+        document.getElementById("btnDismissMission").addEventListener("click", () => {
+          document.getElementById("missionCard").classList.add("hidden");
+          localStorage.setItem(STORAGE_MISSION, "1");
+        });
+        document.getElementById("btnShowMission").addEventListener("click", () => {
+          const card = document.getElementById("missionCard");
+          card.classList.remove("hidden");
+          localStorage.removeItem(STORAGE_MISSION);
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+
+        document.getElementById("btnMode3D").addEventListener("click", () => setViewMode("3d"));
+        document.getElementById("btnModeList").addEventListener("click", () => setViewMode("list"));
+
+        const searchEl = document.getElementById("searchInput");
+        const clearBtn = document.getElementById("btnClearSearch");
+        searchEl.addEventListener("input", () => {
+          searchTerm = searchEl.value;
+          clearBtn.classList.toggle("hidden", !searchTerm);
+          applyFilters();
+        });
+        clearBtn.addEventListener("click", () => {
+          searchEl.value = "";
+          searchTerm = "";
+          clearBtn.classList.add("hidden");
+          applyFilters();
+        });
+
+        // 3D controls
+        document.getElementById("btn3DPrev").addEventListener("click", () => set3DTarget(g3d.targetIndex - 1));
+        document.getElementById("btn3DNext").addEventListener("click", () => set3DTarget(g3d.targetIndex + 1));
+        document.getElementById("gallery3dSlider").addEventListener("input", (e) => {
+          set3DTarget(Number(e.target.value));
+        });
+        document.getElementById("btn3DInspect").addEventListener("click", () => {
+          const cur = g3d.frames[g3d.targetIndex]?.person;
+          if (cur) openExhibitModal(cur.id);
+        });
+
+        // Modal controls
+        document.getElementById("btnCloseModal").addEventListener("click", closeExhibitModal);
+        document.getElementById("exhibitModal").addEventListener("click", (e) => {
+          if (e.target.id === "exhibitModal") closeExhibitModal();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") closeExhibitModal();
+        });
+        document.getElementById("btnModalPrev").addEventListener("click", () => stepModal(-1));
+        document.getElementById("btnModalNext").addEventListener("click", () => stepModal(1));
+
+        document.getElementById("btnHonour").addEventListener("click", () => {
+          if (!activePersonId) return;
+          honours[activePersonId] = (Number(honours[activePersonId]) || 0) + 1;
+          saveJson(STORAGE_HONOURS, honours);
+          updateHonourCounters();
+          renderTimeline();
+          showToast("❤️ Honoured — thank you for respecting the craft.");
+        });
+
+        document.getElementById("btnShare").addEventListener("click", async () => {
+          const person = allPeople.find((p) => p.id === activePersonId);
+          if (!person) return;
+          const shareText = `${person.name} (${person.years}) — ${person.title}. Honoured in INFRASTRUCTURE History Museum: Standing on Shoulders.`;
+          const shareUrl = `${window.location.origin}/museum/index.html#${encodeURIComponent(person.id)}`;
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: person.name, text: shareText, url: shareUrl });
+              return;
+            } catch { /* cancelled */ }
+          }
+          try {
+            await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+            showToast("Link copied to clipboard.");
+          } catch {
+            showToast("Copy link: " + shareUrl);
+          }
+        });
+
+        // Unnamed dedication form
+        document.getElementById("btnAddDedication").addEventListener("click", () => {
+          const name = document.getElementById("dedName").value.trim();
+          const note = document.getElementById("dedNote").value.trim();
+          if (!name || !note) {
+            showToast("Enter both a name and a short tribute.");
+            return;
+          }
+          dedications.unshift({
+            name,
+            note,
+            date: new Date().toLocaleDateString()
+          });
+          saveJson(STORAGE_DEDICATIONS, dedications);
+          document.getElementById("dedName").value = "";
+          document.getElementById("dedNote").value = "";
+          renderDedications();
+          showToast("🕯️ Tribute added to your Wall of the Unnamed.");
+        });
+
+        // Add Honouree form live preview + copy
+        document.getElementById("addHonoureeForm").addEventListener("input", refreshJsonPreview);
+        document.getElementById("btnCopyJson").addEventListener("click", async () => {
+          const text = JSON.stringify(buildHonoureeObject(), null, 2);
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast("JSON copied — paste into /museum/people.json.");
+          } catch {
+            showToast("Could not auto-copy — select and copy from the box below.");
+          }
+        });
+        document.getElementById("btnResetForm").addEventListener("click", () => {
+          document.getElementById("addHonoureeForm").reset();
+          refreshJsonPreview();
+        });
+
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden && activeRoom === "exhibits" && viewMode === "3d") start3DLoop();
+        });
+
+        // Load people.json
+        try {
+          const res = await fetch("./people.json");
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          allPeople = Array.isArray(data) ? data : [];
+          document.getElementById("entranceMeta").textContent =
+            `${allPeople.length} curated exhibits spanning over 200 years of human engineering, code, hardware, music, gaming, open source, and AI.`;
+          updateHonourCounters();
+          applyFilters();
+
+          // Direct hash deep link to an exhibit
+          const hashId = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+          if (hashId && allPeople.some((p) => p.id === hashId)) {
+            openExhibitModal(hashId);
+          }
+        } catch {
+          document.getElementById("timelineContainer").innerHTML =
+            `<div style="padding:28px 18px; border:1px solid var(--line-gold); border-radius:6px; color:var(--ink-muted); text-align:center;">
+              Could not load <code>/museum/people.json</code>. Please refresh or check that the museum folder is served cleanly.
+            </div>`;
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

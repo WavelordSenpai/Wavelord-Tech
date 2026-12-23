@@ -216,6 +216,25 @@ export default function Landing({
               🏆 My XP & Badges
             </button>
           )}
+          <a
+            href="/museum/index.html"
+            style={{
+              minHeight: 52,
+              padding: "0 22px",
+              fontSize: 15,
+              fontWeight: 700,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 12,
+              border: "1px solid #D4AF37",
+              background: "linear-gradient(135deg, rgba(212,175,55,0.22), rgba(10,10,15,0.92))",
+              color: "#F5E6B3",
+              textDecoration: "none",
+            }}
+          >
+            🏛️ History Museum - Standing on Shoulders
+          </a>
         </div>
 
         {onOpen3DDevice && (

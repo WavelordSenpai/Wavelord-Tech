@@ -19,6 +19,9 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: "12mb" }));
 
+  // Serve standalone History Museum directly (no iframe, no SPA rewrite)
+  app.use("/museum", express.static(path.resolve(__dirname, "museum"), { index: "index.html" }));
+
   // Server-side multimodal hardware photo check using Gemini Interactions API
   app.post("/api/photo-check", async (req, res) => {
     try {

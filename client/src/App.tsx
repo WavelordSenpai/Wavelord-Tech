@@ -257,6 +257,26 @@ export default function App() {
             >
               Achievements
             </button>
+            <a
+              href="/museum/index.html"
+              className="ghost"
+              style={{
+                minHeight: 38,
+                padding: "6px 12px",
+                fontSize: 13,
+                flexShrink: 0,
+                whiteSpace: "nowrap",
+                display: "inline-flex",
+                alignItems: "center",
+                borderRadius: 10,
+                border: "1px solid rgba(212,175,55,0.45)",
+                color: "#D4AF37",
+                textDecoration: "none",
+                fontWeight: 700,
+              }}
+            >
+              🏛️ History Museum
+            </a>
           </nav>
 
           {/* Global Skill Level Pill + Minimize to Bubble */}
@@ -482,6 +502,24 @@ export default function App() {
             <button type="button" className="ghost" style={{ minHeight: 36, fontSize: 12 }} onClick={() => navigate("vr-room")}>
               VR Room
             </button>
+            <a
+              href="/museum/index.html"
+              className="ghost"
+              style={{
+                minHeight: 36,
+                fontSize: 12,
+                padding: "0 12px",
+                display: "inline-flex",
+                alignItems: "center",
+                borderRadius: 10,
+                border: "1px solid rgba(212,175,55,0.45)",
+                color: "#D4AF37",
+                textDecoration: "none",
+                fontWeight: 700,
+              }}
+            >
+              🏛️ History Museum - Standing on Shoulders
+            </a>
             {DEVICE_ORDER.map((id) => (
               <button
                 key={id}

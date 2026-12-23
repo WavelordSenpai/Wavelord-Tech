@@ -64,3 +64,14 @@ No ending screen. Return always possible.
 - Bottom toolbar
 - No tiny desktop menus
 - No fake buttons — every button has a handler
+
+## History Museum (/museum/)
+- **Route**: `/museum/index.html` (served directly via Express `app.use("/museum", express.static(...))` — no iframes, no `srcdoc`)
+- **Door Label**: `🏛️ History Museum - Standing on Shoulders` (Home Hero, Top Nav, Footer)
+- **Files**:
+  - `/museum/index.html` — Mobile-first standalone gallery with Walk 3D (Three.js CDN + automatic 2D fallback), Timeline List, Search, Category Filters, Honour Wall (`localStorage`), Wall of the Unnamed Ones, A Letter From This Side of the Screen, and Add Honouree JSON generator
+  - `/museum/people.json` — Expandable JSON archive of exhibits (exact schema)
+  - `/museum/README.md` — Instructions for adding honourees and free Wikimedia images
+- **Image Rule**: Wikimedia Commons Public Domain / CC-BY / CC-BY-SA only (with `imageCredit` and embossed gold monogram fallback). Never use AI-generated faces for real people.
+- **Status**: Untested on Android Chrome
+
