@@ -352,7 +352,7 @@
     "whatTheyBuilt": "Designed the original Unix OS on a spare PDP-7 minicomputer, created the B language (precursor to C), co-designed UTF-8 text encoding with Rob Pike, and co-created Go.",
     "hardship": "Bell Labs pulled out of the bloated Multics project, leaving engineers without an interactive multi-user operating system—and global computers couldn't agree on characters across languages.",
     "solution": "He built a radically minimal, composable OS ('do one thing well') and later helped design UTF-8 so every alphabet, emoji, and symbol fits cleanly into web pages.",
-    "whyItMatters": "UTF-8 lets Trinidad, Tokyo, Cairo, and Berlin share the exact same web page cleanly without garbled symbols.",
+    "whyItMatters": "UTF-8 lets every country and language share the exact same web page cleanly without garbled symbols.",
     "wavelordUse": "Every emoji, accent, and clean file pipe across INFRASTRUCTURE works quietly thanks to Unix and UTF-8.",
     "sources": [
       "https://en.wikipedia.org/wiki/Ken_Thompson",
@@ -416,7 +416,7 @@
     "hardship": "In 1968, IBM fired her when she began her gender transition; she had to start her career completely over from contract programmer under a new name, with her IBM patent credit buried for decades. IBM formally apologized in 2020.",
     "solution": "Starting over at Xerox PARC, she simplified chip layout into clean, teachable rules and invented the shared-wafer MPW foundry idea so students could actually fabricate real silicon.",
     "whyItMatters": "Modern RISC processors, GPUs, and custom AI accelerators all grew out of the Mead-Conway design methods she made open to young engineers.",
-    "wavelordUse": "Proof that great engineering outlives unfair gates—just like building real tools from Tunapuna with pure skill.",
+    "wavelordUse": "Proof that great engineering outlives unfair gates—just like building real tools with pure skill.",
     "sources": [
       "https://en.wikipedia.org/wiki/Lynn_Conway",
       "https://www.ieee.org/"
@@ -458,7 +458,7 @@
     "hardship": "Early satellite, radio, and cable networks each spoke incompatible formats and dropped packets constantly—no single box could reliably connect them across continents.",
     "solution": "They kept the network core simple and placed reliability, ordering, and error recovery at the endpoints inside open, freely published standards.",
     "whyItMatters": "Every website, WhatsApp message, GeForce NOW frame, and photo check in 2026 travels inside TCP/IP packets.",
-    "wavelordUse": "Connects Trinidad & Tobago to global APIs, Together Rooms, and GitHub seamlessly.",
+    "wavelordUse": "Connects builders everywhere to global APIs, Together Rooms, and GitHub seamlessly.",
     "sources": [
       "https://en.wikipedia.org/wiki/Vint_Cerf",
       "https://en.wikipedia.org/wiki/Bob_Kahn"
@@ -965,7 +965,7 @@
     "whatTheyBuilt": "Built Vite, Vue, and dozens of lightning-fast indie developer tools (alongside projects like esbuild, Tailwind CSS, Express, and Capacitor) funded by community sponsors.",
     "hardship": "Modern web builds grew painfully slow and tangled in giant configs, making it hard for small teams or solo creators to ship fast apps.",
     "solution": "By embracing native browser ES modules and simple defaults, small independent open-source teams cut build waits from minutes to milliseconds.",
-    "whyItMatters": "Lets one builder in Tunapuna ship polished multi-device web and Android apps faster than entire departments could a decade ago.",
+    "whyItMatters": "Lets one independent builder ship polished multi-device web and Android apps faster than entire departments could a decade ago.",
     "wavelordUse": "Vite, React, Express, and Capacitor literally compile and bundle INFRASTRUCTURE right now.",
     "sources": [
       "https://vite.dev/",
@@ -1071,7 +1071,7 @@
     "hardship": "Limited money, slow internet, older phones, self-doubt, late nights after work—and building anyway when nobody yet believes it will matter.",
     "solution": "Start small. Respect the shoulders beneath your feet. Ship something real, stay accurate, help one real person, and keep adding to the chain.",
     "whyItMatters": "Because 200 years from now, someone may walk a museum and read how people in 2026 used these new tools with love instead of laziness.",
-    "wavelordUse": "Built from Tunapuna, Trinidad & Tobago—with appreciation, respect, and a desire to create.",
+    "wavelordUse": "Built with appreciation, respect, and a desire to create.",
     "sources": [
       "https://github.com/"
     ],

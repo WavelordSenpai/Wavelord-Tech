@@ -41,7 +41,7 @@ An interactive museum gallery inside **INFRASTRUCTURE / Wavelord Tech** honoring
   "hardship": "What problem or hardship did they face?",
   "solution": "How did they solve it?",
   "whyItMatters": "Why does it matter in 2026?",
-  "wavelordUse": "How INFRASTRUCTURE / Math Lab / Garden 3D uses their work.",
+  "wavelordUse": "How INFRASTRUCTURE / Wavelord Tech uses their work.",
   "quote": "Real verified quote only — omit this field if unsure.",
   "sources": ["https://credible-source-1", "https://credible-source-2"],
   "tags": ["programming", "women-in-tech"]
@@ -60,6 +60,6 @@ Never generate AI faces for real historical people. Use **only free Wikimedia Co
 
 ## Credits
 
-- **Curated by:** Viresh / Wavelord, Tunapuna, Trinidad & Tobago
+- **Curated by:** Viresh Singh / Wavelord
 - **Images:** Wikimedia Commons — Public Domain / CC-BY / CC-BY-SA (fallback: gold monogram)
 - **3D Engine:** Three.js via CDN with automatic 2D Timeline fallback

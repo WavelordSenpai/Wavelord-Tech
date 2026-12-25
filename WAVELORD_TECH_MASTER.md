@@ -73,5 +73,7 @@ No ending screen. Return always possible.
   - `/museum/people.json` — Expandable JSON archive of exhibits (exact schema)
   - `/museum/README.md` — Instructions for adding honourees and free Wikimedia images
 - **Image Rule**: Wikimedia Commons Public Domain / CC-BY / CC-BY-SA only (with `imageCredit` and embossed gold monogram fallback). Never use AI-generated faces for real people.
+- **Privacy & Accuracy Rule**: Never include personal location (city/hometown) in app copy, footers, READMEs, or metadata. Credit line: `Viresh Singh / Wavelord`. Never list features that do not exist in this repo (no Math Lab, Music Lab, Garden 3D, or Castle).
 - **Status**: Untested on Android Chrome
+
 

@@ -9,6 +9,9 @@ import WaveLogo from "./components/WaveLogo";
 import { AchievementsPage } from "./components/AchievementsPage";
 import { PhotoCheckModal } from "./components/PhotoCheckModal";
 import { ScamDetector } from "./components/ScamDetector";
+import HowAppsWorkPage from "./components/HowAppsWorkPage";
+import NiniteSetupPage from "./components/NiniteSetupPage";
+import RealGemsPage from "./components/RealGemsPage";
 import { DEVICES_3D, DEVICE_ORDER, type Device3DId } from "./data/devices3d";
 import type { Level } from "../../shared/types";
 
@@ -21,8 +24,11 @@ type View =
   | "library"
   | "together"
   | "laptop-buyer"
+  | "ninite-setup"
+  | "real-gems"
   | "achievements"
   | "scam-detector"
+  | "how-apps-work"
   | "vr-room"
   | "3d-laptop"
   | "3d-cpu"
@@ -47,8 +53,11 @@ function resolveInitialView(): View {
   if (params.get("room")) return "together";
   const path = window.location.pathname.replace(/\/+$/, "");
   if (path === "/laptop-buyer") return "laptop-buyer";
+  if (path === "/ninite-setup") return "ninite-setup";
+  if (path === "/real-gems") return "real-gems";
   if (path === "/achievements") return "achievements";
   if (path === "/scam-detector") return "scam-detector";
+  if (path === "/how-apps-work") return "how-apps-work";
   if (path === "/vr-room") return "vr-room";
   if (path.startsWith("/3d-")) {
     const id = path.slice(4) as Device3DId;
@@ -59,8 +68,11 @@ function resolveInitialView(): View {
 
 function viewToPath(view: View): string {
   if (view === "laptop-buyer") return "/laptop-buyer";
+  if (view === "ninite-setup") return "/ninite-setup";
+  if (view === "real-gems") return "/real-gems";
   if (view === "achievements") return "/achievements";
   if (view === "scam-detector") return "/scam-detector";
+  if (view === "how-apps-work") return "/how-apps-work";
   if (view === "vr-room") return "/vr-room";
   if (view.startsWith("3d-")) return `/${view}`;
   return "/";
@@ -178,19 +190,20 @@ export default function App() {
             </span>
           </button>
 
-          {/* Navigation Tabs — Single horizontal scroll row on mobile (no multi-line wrap) */}
+          {/* Navigation Tabs — ONE horizontal scroll row (no multi-line wrap) */}
           <nav
             aria-label="Primary navigation"
             className="nav-scroll-row"
             style={{
+              order: 3,
               display: "flex",
               gap: 6,
-              flexWrap: isMobileScreen ? "nowrap" : "wrap",
+              flexWrap: "nowrap",
               alignItems: "center",
-              overflowX: isMobileScreen ? "auto" : undefined,
+              overflowX: "auto",
               WebkitOverflowScrolling: "touch",
-              width: isMobileScreen ? "100%" : undefined,
-              paddingBottom: isMobileScreen ? 2 : 0,
+              width: "100%",
+              paddingBottom: 2,
             }}
           >
             <button
@@ -235,6 +248,41 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => navigate("ninite-setup")}
+              className={view === "ninite-setup" ? "primary" : "ghost"}
+              style={{
+                minHeight: 38,
+                padding: "6px 12px",
+                fontSize: 13,
+                flexShrink: 0,
+                whiteSpace: "nowrap",
+                background: view === "ninite-setup" ? "linear-gradient(135deg, rgba(0,240,255,0.22), rgba(123,44,255,0.22))" : undefined,
+                borderColor: view === "ninite-setup" ? "#00F0FF" : undefined,
+              }}
+            >
+              ⚡ Ninite Setup
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("real-gems")}
+              className={view === "real-gems" ? "primary" : "ghost"}
+              style={{
+                minHeight: 38,
+                padding: "6px 12px",
+                fontSize: 13,
+                flexShrink: 0,
+                whiteSpace: "nowrap",
+                background:
+                  view === "real-gems"
+                    ? "linear-gradient(135deg, rgba(0,240,255,0.22), rgba(123,44,255,0.24), rgba(255,45,149,0.22))"
+                    : undefined,
+                borderColor: view === "real-gems" ? "#00F0FF" : undefined,
+              }}
+            >
+              💎 Real Gems
+            </button>
+            <button
+              type="button"
               onClick={() => navigate("vr-room")}
               className={is3DView ? "gold" : "ghost"}
               style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
@@ -256,6 +304,14 @@ export default function App() {
               style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
             >
               Achievements
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("how-apps-work")}
+              className={view === "how-apps-work" ? "primary" : "ghost"}
+              style={{ minHeight: 38, padding: "6px 12px", fontSize: 13, flexShrink: 0, whiteSpace: "nowrap" }}
+            >
+              How Apps Work
             </button>
             <a
               href="/museum/index.html"
@@ -379,10 +435,13 @@ export default function App() {
             onOpenLibrary={() => navigate("library")}
             onTogether={() => navigate("together")}
             onOpenLaptopBuyer={() => navigate("laptop-buyer")}
+            onOpenNiniteSetup={() => navigate("ninite-setup")}
+            onOpenRealGems={() => navigate("real-gems")}
             onEnterVR={() => navigate("vr-room")}
             onOpen3DDevice={(id) => navigate(deviceToView(id))}
             onOpenAchievements={() => navigate("achievements")}
             onOpenScamDetector={() => navigate("scam-detector")}
+            onOpenHowAppsWork={() => navigate("how-apps-work")}
             onOpenPhotoCheck={() => setPhotoCheckOpen(true)}
           />
         )}
@@ -415,6 +474,15 @@ export default function App() {
             onOpenPhotoCheck={() => setPhotoCheckOpen(true)}
           />
         )}
+        {view === "ninite-setup" && (
+          <NiniteSetupPage
+            onBack={() => navigate("landing")}
+            onOpenLaptopBuyer={() => navigate("laptop-buyer")}
+          />
+        )}
+        {view === "real-gems" && (
+          <RealGemsPage onBack={() => navigate("landing")} />
+        )}
         {view === "achievements" && (
           <div className="container-page" style={{ paddingTop: 18 }}>
             <AchievementsPage
@@ -428,6 +496,12 @@ export default function App() {
           <div className="container-page" style={{ paddingTop: 18, paddingBottom: 32 }}>
             <ScamDetector onOpenPhotoCheck={() => setPhotoCheckOpen(true)} />
           </div>
+        )}
+        {view === "how-apps-work" && (
+          <HowAppsWorkPage
+            onBack={() => navigate("landing")}
+            onOpenScamDetector={() => navigate("scam-detector")}
+          />
         )}
 
         {is3DView && (
@@ -499,8 +573,17 @@ export default function App() {
             <button type="button" className="ghost" style={{ minHeight: 36, fontSize: 12 }} onClick={() => navigate("laptop-buyer")}>
               Laptop Buyer
             </button>
+            <button type="button" className="ghost" style={{ minHeight: 36, fontSize: 12 }} onClick={() => navigate("ninite-setup")}>
+              Ninite Setup
+            </button>
+            <button type="button" className="ghost" style={{ minHeight: 36, fontSize: 12 }} onClick={() => navigate("real-gems")}>
+              Real Gems
+            </button>
             <button type="button" className="ghost" style={{ minHeight: 36, fontSize: 12 }} onClick={() => navigate("vr-room")}>
               VR Room
+            </button>
+            <button type="button" className="ghost" style={{ minHeight: 36, fontSize: 12 }} onClick={() => navigate("how-apps-work")}>
+              How Apps Work
             </button>
             <a
               href="/museum/index.html"

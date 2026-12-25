@@ -75,6 +75,16 @@ export default function ThreeDInspector({
   const [finish, setFinish] = useState<ThreeFinish>("silver");
   const [powerProfile, setPowerProfile] = useState<CpuPowerProfile>("u-series");
   const [autoRotate, setAutoRotate] = useState(true);
+  const [zoomMode, setZoomMode] = useState(false);
+  const [zoomPercent, setZoomPercent] = useState(100);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showHint, setShowHint] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("wavelord_3d_hint_dismissed_v1") !== "true";
+    } catch {
+      return true;
+    }
+  });
   const [showLabels, setShowLabels] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem("wavelordtech_show_labels");
@@ -123,6 +133,8 @@ export default function ThreeDInspector({
   powerProfileRef.current = powerProfile;
   const autoRotateRef = useRef(autoRotate);
   autoRotateRef.current = autoRotate;
+  const zoomModeRef = useRef(zoomMode);
+  zoomModeRef.current = zoomMode;
   const showLabelsRef = useRef(showLabels);
   showLabelsRef.current = showLabels;
   const showAllMobileLabelsRef = useRef(showAllMobileLabels);
@@ -132,10 +144,70 @@ export default function ThreeDInspector({
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
 
+  const viewerCardRef = useRef<HTMLDivElement | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const zoomCameraFnRef = useRef<((factor: number) => void) | null>(null);
+  const zoomCameraToPercentRef = useRef<((pct: number) => void) | null>(null);
+  const rotateCameraHorizontalRef = useRef<((angleRad: number) => void) | null>(null);
+
   const resetAllFnRef = useRef<(() => void) | null>(null);
   const applyAppearanceFnRef = useRef<((f: ThreeFinish, p: CpuPowerProfile) => void) | null>(null);
   const applyHighlightFnRef = useRef<((sel: string | null) => void) | null>(null);
   const applyBrokenFnRef = useRef<((broken: boolean) => void) | null>(null);
+
+  const toggleZoomMode = () => {
+    setZoomMode((prev) => {
+      const next = !prev;
+      zoomModeRef.current = next;
+      if (controlsRef.current) {
+        controlsRef.current.enableZoom = next;
+      }
+      return next;
+    });
+  };
+
+  const dismissHint = () => {
+    setShowHint(false);
+    try {
+      window.localStorage.setItem("wavelord_3d_hint_dismissed_v1", "true");
+    } catch {
+      // Ignore storage error
+    }
+  };
+
+  const toggleHint = () => {
+    setShowHint((prev) => !prev);
+  };
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      viewerCardRef.current?.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && zoomModeRef.current) {
+        setZoomMode(false);
+        zoomModeRef.current = false;
+        if (controlsRef.current) {
+          controlsRef.current.enableZoom = false;
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
 
   useEffect(() => {
     const onResize = () => {
@@ -232,16 +304,72 @@ export default function ThreeDInspector({
     camera.position.copy(defaultPos);
 
     const controls = new OrbitControls(camera, renderer.domElement);
+    controlsRef.current = controls;
     controls.target.copy(defaultTarget);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.08;
     controls.enablePan = true;
-    controls.minDistance = 1.7;
-    controls.maxDistance = 8.8;
+    // CRITICAL: Default to zoomModeRef.current (false) so trackpad & mouse wheel scroll the page!
+    controls.enableZoom = zoomModeRef.current;
+    controls.minDistance = 1.6;
+    controls.maxDistance = 9.2;
     controls.minPolarAngle = 0.18;
     controls.maxPolarAngle = Math.PI * 0.85;
     controls.autoRotateSpeed = 0.85;
     controls.update();
+
+    const defaultCamDist = defaultPos.distanceTo(defaultTarget);
+
+    const updateZoomPercentState = () => {
+      const curDist = camera.position.distanceTo(controls.target);
+      if (curDist > 0.01) {
+        const pct = Math.round((defaultCamDist / curDist) * 100);
+        setZoomPercent(THREE.MathUtils.clamp(pct, 40, 220));
+      }
+    };
+
+    const zoomCameraByFactor = (factor: number) => {
+      const offset = camera.position.clone().sub(controls.target);
+      let dist = offset.length() * factor;
+      dist = THREE.MathUtils.clamp(dist, controls.minDistance, controls.maxDistance);
+      offset.setLength(dist);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+      updateZoomPercentState();
+    };
+    zoomCameraFnRef.current = zoomCameraByFactor;
+
+    const zoomCameraToPercent = (targetPct: number) => {
+      const offset = camera.position.clone().sub(controls.target);
+      const safePct = THREE.MathUtils.clamp(targetPct, 40, 220);
+      const desiredDist = THREE.MathUtils.clamp(
+        defaultCamDist / (safePct / 100),
+        controls.minDistance,
+        controls.maxDistance,
+      );
+      offset.setLength(desiredDist);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+    };
+    zoomCameraToPercentRef.current = zoomCameraToPercent;
+
+    const rotateHorizontal = (angleRad: number) => {
+      const offset = camera.position.clone().sub(controls.target);
+      offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), angleRad);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+    };
+    rotateCameraHorizontalRef.current = rotateHorizontal;
+
+    resetAllFnRef.current = () => {
+      camera.position.copy(defaultPos);
+      controls.target.copy(defaultTarget);
+      controls.update();
+      setExplodeTarget(1);
+      setSelectedId(null);
+      setBrokenMode(false);
+      setZoomPercent(100);
+    };
 
     // Auto-Rotate pause on drag, resume after 2 seconds idle
     let dragPaused = false;
@@ -255,6 +383,7 @@ export default function ThreeDInspector({
       resumeTimer = window.setTimeout(() => {
         dragPaused = false;
       }, 2000);
+      updateZoomPercentState();
     };
     controls.addEventListener("start", onControlStart);
     controls.addEventListener("end", onControlEnd);
@@ -284,6 +413,16 @@ export default function ThreeDInspector({
     );
     pedestal.position.y = pedestalY;
     scene.add(pedestal);
+
+    // Subtle Cyber Grid Floor
+    const gridFloor = new THREE.GridHelper(12, 24, 0x00f0ff, 0x182442);
+    gridFloor.position.y = pedestalY - 0.02;
+    if (gridFloor.material) {
+      const gMat = gridFloor.material as THREE.Material;
+      gMat.transparent = true;
+      gMat.opacity = 0.32;
+    }
+    scene.add(gridFloor);
 
     const pedestalRim = new THREE.Mesh(
       new THREE.TorusGeometry(2.28, 0.015, 8, ringSeg),
@@ -2258,6 +2397,65 @@ export default function ThreeDInspector({
     renderer.domElement.addEventListener("pointerup", onPointerUp);
     renderer.domElement.addEventListener("pointermove", onPointerMove);
 
+    // CRITICAL: Page Scroll Wins by Default on Trackpad / Mouse!
+    // When zoomMode is false (default):
+    // - If CTRL / CMD is pressed: zoom the model by ~9-10% per notch and preventDefault
+    // - Otherwise: DO NOT preventDefault! Allow smooth webpage scrolling over the 3D model!
+    const onCanvasWheel = (e: WheelEvent) => {
+      if (zoomModeRef.current) {
+        updateZoomPercentState();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 0.91 : 1.1;
+        zoomCameraByFactor(factor);
+      }
+    };
+
+    let initialPinchDist: number | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        initialPinchDist = Math.hypot(dx, dy);
+      } else {
+        initialPinchDist = null;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && initialPinchDist !== null) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const curDist = Math.hypot(dx, dy);
+        if (curDist > 5 && initialPinchDist > 5) {
+          const ratio = initialPinchDist / curDist;
+          const factor = 1 + (ratio - 1) * 0.45;
+          zoomCameraByFactor(factor);
+          initialPinchDist = curDist;
+        }
+      }
+    };
+
+    const onTouchEnd = () => {
+      initialPinchDist = null;
+    };
+
+    const onDblClick = () => {
+      camera.position.copy(defaultPos);
+      controls.target.copy(defaultTarget);
+      controls.update();
+      setZoomPercent(100);
+    };
+
+    renderer.domElement.addEventListener("wheel", onCanvasWheel, { passive: false });
+    renderer.domElement.addEventListener("touchstart", onTouchStart, { passive: true });
+    renderer.domElement.addEventListener("touchmove", onTouchMove, { passive: false });
+    renderer.domElement.addEventListener("touchend", onTouchEnd, { passive: true });
+    renderer.domElement.addEventListener("dblclick", onDblClick);
+
     let headerClearance = 16;
     const updateHeaderClearance = () => {
       const rect = container.getBoundingClientRect();
@@ -2476,7 +2674,13 @@ export default function ThreeDInspector({
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
+      renderer.domElement.removeEventListener("wheel", onCanvasWheel);
+      renderer.domElement.removeEventListener("touchstart", onTouchStart);
+      renderer.domElement.removeEventListener("touchmove", onTouchMove);
+      renderer.domElement.removeEventListener("touchend", onTouchEnd);
+      renderer.domElement.removeEventListener("dblclick", onDblClick);
       controls.dispose();
+      controlsRef.current = null;
       bundle.dispose(scene);
     };
   }, [deviceId]);
@@ -2693,17 +2897,31 @@ export default function ThreeDInspector({
           alignItems: "start",
         }}
       >
-        {/* 3D Canvas Viewport Card (Flex Column: Unobstructed Canvas Zone + Docked Controls) */}
+        {/* 3D Canvas Viewport Card (Flex Column: Unobstructed Canvas Zone + Permanent Docked Controls) */}
         <div
+          ref={viewerCardRef}
+          className="card"
           style={{
             display: "flex",
             flexDirection: "column",
             width: "100%",
-            borderRadius: 18,
+            borderRadius: isFullscreen ? 0 : 18,
             overflow: "hidden",
-            border: "1px solid rgba(0, 240, 255, 0.38)",
+            border: zoomMode ? "2px solid #00F0FF" : "1px solid rgba(0, 240, 255, 0.38)",
             background: "#050510",
-            boxShadow: "0 14px 44px rgba(0,0,0,0.65)",
+            boxShadow: zoomMode
+              ? "0 0 28px rgba(0, 240, 255, 0.45), 0 14px 44px rgba(0,0,0,0.85)"
+              : "0 14px 44px rgba(0,0,0,0.65)",
+            transition: "border-color 0.2s ease, box-shadow 0.2s ease",
+            ...(isFullscreen
+              ? {
+                  position: "fixed",
+                  inset: 0,
+                  zIndex: 99999,
+                  height: "100vh",
+                  width: "100vw",
+                }
+              : {}),
           }}
         >
           {/* Canvas Overlay Zone: mountRef, SVG lines, and clamped labels share identical (0,0,w,h) */}
@@ -2711,18 +2929,24 @@ export default function ThreeDInspector({
             style={{
               position: "relative",
               width: "100%",
-              height: controlsCollapsed
-                ? isMobile
-                  ? "clamp(430px, 66vh, 660px)"
-                  : "clamp(480px, 70vh, 680px)"
+              height: isFullscreen
+                ? "calc(100vh - 128px)"
                 : isMobile
-                  ? "clamp(380px, 56vh, 560px)"
-                  : "clamp(410px, 56vh, 560px)",
-              minHeight: isMobile ? "55vh" : undefined,
+                  ? "clamp(380px, 55vh, 560px)"
+                  : "clamp(520px, 68vh, 75vh)",
+              minHeight: isMobile ? "55vh" : "65vh",
               overflow: "hidden",
+              touchAction: zoomMode ? "none" : "pan-y",
             }}
           >
-            <div ref={mountRef} style={{ position: "absolute", inset: 0 }} />
+            <div
+              ref={mountRef}
+              style={{
+                position: "absolute",
+                inset: 0,
+                touchAction: zoomMode ? "none" : "pan-y",
+              }}
+            />
 
             {/* Official W logo watermark — true transparent, opacity 1, drop-shadow glow only */}
             <div
@@ -2739,6 +2963,96 @@ export default function ThreeDInspector({
             >
               <WaveLogo size={30} />
             </div>
+
+            {/* Zoom Mode Active Banner */}
+            {zoomMode && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: 10,
+                  left: 12,
+                  right: 50,
+                  zIndex: 56,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  padding: "6px 12px",
+                  borderRadius: 10,
+                  background: "rgba(5, 5, 20, 0.94)",
+                  border: "1.5px solid #00F0FF",
+                  boxShadow: "0 0 18px rgba(0, 240, 255, 0.4)",
+                  color: "#E8F6FF",
+                  fontSize: isMobile ? 11.5 : 12.5,
+                  fontWeight: 700,
+                }}
+              >
+                <span>🔍 3D Zoom Mode ON — Scroll to Zoom | Tap X or press ESC to exit</span>
+                <button
+                  type="button"
+                  onClick={toggleZoomMode}
+                  style={{
+                    minHeight: 26,
+                    padding: "2px 8px",
+                    fontSize: 11,
+                    borderRadius: 6,
+                    background: "#00F0FF",
+                    color: "#050510",
+                    border: "none",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  ✕ Exit Zoom
+                </button>
+              </div>
+            )}
+
+            {/* Dismissible Hint Overlay */}
+            {showHint && !zoomMode && (
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 12,
+                  left: 12,
+                  right: 12,
+                  zIndex: 54,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 8,
+                  padding: "8px 12px",
+                  borderRadius: 10,
+                  background: "rgba(5, 5, 16, 0.95)",
+                  border: "1px solid rgba(0, 240, 255, 0.5)",
+                  boxShadow: "0 4px 16px rgba(0,0,0,0.7)",
+                  color: "#C2EAFF",
+                  fontSize: isMobile ? 11 : 12,
+                }}
+              >
+                <span>
+                  💡 <strong>Trackpad / Mouse:</strong> Scroll = Move Page • CTRL + Scroll = Zoom Model • Drag = Rotate • Double-click = Reset
+                </span>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={dismissHint}
+                  style={{
+                    minHeight: 26,
+                    padding: "2px 10px",
+                    fontSize: 11,
+                    borderColor: "rgba(0, 240, 255, 0.7)",
+                    color: "#00F0FF",
+                    fontWeight: 700,
+                    borderRadius: 6,
+                  }}
+                >
+                  Got It ✓
+                </button>
+              </div>
+            )}
 
             {/* ASSEMBLED MODE: Single Clean Surface Label (0% - 20% Explode, Smooth Fade) */}
             <button
@@ -2854,168 +3168,156 @@ export default function ThreeDInspector({
                 );
               })}
 
-            {/* Floating Expand Trigger when Controls are Collapsed */}
-            {controlsCollapsed && (
-              <button
-                type="button"
-                className="ghost vr-hud-panel"
-                onClick={() => setControlsCollapsed(false)}
-                style={{
-                  position: "absolute",
-                  left: 12,
-                  bottom: 10,
-                  zIndex: 55,
-                  minHeight: isMobile ? 42 : 32,
-                  padding: "4px 12px",
-                  fontSize: 12,
-                  background: "rgba(7, 9, 24, 0.94)",
-                  borderColor: "rgba(212, 175, 55, 0.55)",
-                  color: "#F3D778",
-                }}
-              >
-                ▲ Show Controls
-              </button>
-            )}
           </div>
 
-          {/* Non-Overlapping Docked Controls Footer (Clean 4-Row Stack on Mobile <640px) */}
-          {!controlsCollapsed && (
-            <div
-              className="vr-hud-panel"
-              style={{
-                width: "100%",
-                background: "rgba(5, 5, 16, 0.96)",
-                borderTop: "1px solid rgba(0, 240, 255, 0.28)",
-                padding: "10px 12px",
-                display: "grid",
-                gap: 8,
-              }}
-            >
-              {isMobile ? (
-                <>
-                  {/* Row 1: Full-width Disassemble / Assemble */}
-                  <button
-                    type="button"
-                    className={isExploded ? "gold" : "primary"}
-                    style={{ width: "100%", minHeight: 46, fontSize: 14, padding: "8px 14px", fontWeight: 800 }}
-                    onClick={() => setExplodeTarget(isExploded ? 0 : 1)}
-                  >
-                    {isExploded ? "🧩 Assemble Back Together" : "💥 Disassemble (Explode)"}
-                  </button>
+          {/* Permanent Visible Docked Controls Footer */}
+          <div
+            className="vr-hud-panel"
+            style={{
+              width: "100%",
+              background: "rgba(5, 5, 16, 0.96)",
+              borderTop: "1px solid rgba(0, 240, 255, 0.28)",
+              padding: "10px 12px",
+              display: "grid",
+              gap: 8,
+            }}
+          >
+            {isMobile ? (
+              <>
+                {/* Row 1: Full-width Disassemble / Assemble */}
+                <button
+                  type="button"
+                  className={isExploded ? "gold" : "primary"}
+                  style={{ width: "100%", minHeight: 46, fontSize: 14, padding: "8px 14px", fontWeight: 800 }}
+                  onClick={() => setExplodeTarget(isExploded ? 0 : 1)}
+                >
+                  {isExploded ? "🧩 Assemble Back Together" : "💥 Disassemble (Explode)"}
+                </button>
 
-                  {/* Break It Mode Trigger */}
+                {/* Row 2: Break It Mode Trigger */}
+                <button
+                  type="button"
+                  className={brokenMode ? "gold" : "ghost"}
+                  style={{
+                    width: "100%",
+                    minHeight: 44,
+                    fontSize: 13,
+                    fontWeight: 800,
+                    borderColor: brokenMode ? "#22C55E" : "rgba(255, 59, 92, 0.65)",
+                    color: brokenMode ? "#0B1018" : "#FF8FA3",
+                    background: brokenMode ? "#4ADE80" : "rgba(255, 34, 68, 0.14)",
+                  }}
+                  onClick={() => {
+                    const next = !brokenMode;
+                    setBrokenMode(next);
+                    if (next) {
+                      setExplodeTarget(0.8);
+                      emitXPToasts(recordBreakItTested(deviceId));
+                    }
+                  }}
+                >
+                  {brokenMode ? "✅ Fix It — Restore Part" : `⚡ Break It: ${breakScenario.actionLabel}`}
+                </button>
+
+                {/* Row 3: 3D Camera Controls: Rotate Left/Right, Zoom In/Out, Fullscreen */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>
                   <button
                     type="button"
-                    className={brokenMode ? "gold" : "ghost"}
+                    className="ghost"
+                    style={{ minHeight: 44, padding: "4px 6px", fontSize: 12, fontWeight: 700 }}
+                    onClick={() => rotateCameraHorizontalRef.current?.(-Math.PI / 8)}
+                    title="Rotate Left"
+                  >
+                    ↺ Left
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 44, padding: "4px 6px", fontSize: 12, fontWeight: 700 }}
+                    onClick={() => rotateCameraHorizontalRef.current?.(Math.PI / 8)}
+                    title="Rotate Right"
+                  >
+                    ↻ Right
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 44, padding: "4px 6px", fontSize: 12, fontWeight: 700 }}
+                    onClick={() => zoomCameraFnRef.current?.(0.88)}
+                    title="Zoom In"
+                  >
+                    + In
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 44, padding: "4px 6px", fontSize: 12, fontWeight: 700 }}
+                    onClick={() => zoomCameraFnRef.current?.(1.14)}
+                    title="Zoom Out"
+                  >
+                    - Out
+                  </button>
+                  <button
+                    type="button"
+                    className={isFullscreen ? "gold" : "ghost"}
+                    style={{ minHeight: 44, padding: "4px 6px", fontSize: 12, fontWeight: 700 }}
+                    onClick={toggleFullscreen}
+                    title="Toggle Fullscreen"
+                  >
+                    {isFullscreen ? "🗗 Exit" : "⛶ Full"}
+                  </button>
+                </div>
+
+                {/* Row 4: Toggles: Zoom Mode, Auto-Rotate, Labels, Reset View */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                  <button
+                    type="button"
+                    className={zoomMode ? "primary" : "ghost"}
                     style={{
-                      width: "100%",
                       minHeight: 44,
-                      fontSize: 13,
-                      fontWeight: 800,
-                      borderColor: brokenMode ? "#22C55E" : "rgba(255, 59, 92, 0.65)",
-                      color: brokenMode ? "#0B1018" : "#FF8FA3",
-                      background: brokenMode ? "#4ADE80" : "rgba(255, 34, 68, 0.14)",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      borderColor: zoomMode ? "#00F0FF" : undefined,
+                      boxShadow: zoomMode ? "0 0 10px rgba(0,240,255,0.4)" : undefined,
                     }}
-                    onClick={() => {
-                      const next = !brokenMode;
-                      setBrokenMode(next);
-                      if (next) {
-                        setExplodeTarget(0.8);
-                        emitXPToasts(recordBreakItTested(deviceId));
-                      }
-                    }}
+                    onClick={toggleZoomMode}
                   >
-                    {brokenMode ? "✅ Fix It — Restore Part" : `⚡ Break It: ${breakScenario.actionLabel}`}
+                    {zoomMode ? "🔍 Zoom: ON" : "🔍 Zoom Mode"}
                   </button>
+                  <button
+                    type="button"
+                    className={autoRotate ? "purple" : "ghost"}
+                    style={{ minHeight: 44, fontSize: 12 }}
+                    onClick={() => setAutoRotate((v) => !v)}
+                  >
+                    {autoRotate ? "Auto-Rotate: ON" : "Auto-Rotate: OFF"}
+                  </button>
+                  <button
+                    type="button"
+                    className={showLabels ? "primary" : "ghost"}
+                    style={{ minHeight: 44, fontSize: 12, fontWeight: 800 }}
+                    onClick={toggleShowLabels}
+                    aria-pressed={showLabels}
+                  >
+                    {showLabels ? "Labels: ON" : "Labels: OFF"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 44, fontSize: 12 }}
+                    onClick={() => resetAllFnRef.current?.()}
+                  >
+                    Reset View
+                  </button>
+                </div>
 
-                  {/* Row 2: Auto-Rotate + Labels Toggle */}
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                    <button
-                      type="button"
-                      className={autoRotate ? "purple" : "ghost"}
-                      style={{ minHeight: 44, fontSize: 12.5, padding: "6px 10px" }}
-                      onClick={() => setAutoRotate((v) => !v)}
-                    >
-                      {autoRotate ? "Auto-Rotate: ON" : "Auto-Rotate: OFF"}
-                    </button>
-                    <button
-                      type="button"
-                      className={showLabels ? "primary" : "ghost"}
-                      style={{ minHeight: 44, fontSize: 13, fontWeight: 800, padding: "6px 10px" }}
-                      onClick={toggleShowLabels}
-                      aria-pressed={showLabels}
-                    >
-                      {showLabels ? "Labels: ON" : "Labels: OFF"}
-                    </button>
-                  </div>
-
-                  {/* Optional Mode / Finish / Mobile Label Expansion */}
-                  {(deviceId === "cpu" ||
-                    deviceId === "laptop" ||
-                    deviceId === "headphones" ||
-                    deviceId === "speakers" ||
-                    deviceId === "phone" ||
-                    (showLabels && !isAssembledMode && device.parts.length > 5)) && (
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {deviceId === "cpu" && (
-                        <>
-                          <button
-                            type="button"
-                            className={powerProfile === "u-series" ? "success" : "ghost"}
-                            style={{ flex: 1, minHeight: 44, fontSize: 11.5, padding: "4px 8px" }}
-                            onClick={() => setPowerProfile("u-series")}
-                          >
-                            U-Series (15W)
-                          </button>
-                          <button
-                            type="button"
-                            className={powerProfile === "h-series" ? "purple" : "ghost"}
-                            style={{ flex: 1, minHeight: 44, fontSize: 11.5, padding: "4px 8px" }}
-                            onClick={() => setPowerProfile("h-series")}
-                          >
-                            H/HX (Hot)
-                          </button>
-                        </>
-                      )}
-                      {(deviceId === "laptop" || deviceId === "cpu" || deviceId === "headphones" || deviceId === "speakers" || deviceId === "phone") && (
-                        <>
-                          <button
-                            type="button"
-                            className={finish === "gold" ? "gold" : "ghost"}
-                            style={{ flex: 1, minHeight: 44, fontSize: 12, padding: "4px 8px" }}
-                            onClick={() => setFinish("gold")}
-                          >
-                            Gold
-                          </button>
-                          <button
-                            type="button"
-                            className={finish === "silver" ? "primary" : "ghost"}
-                            style={{ flex: 1, minHeight: 44, fontSize: 12, padding: "4px 8px" }}
-                            onClick={() => setFinish("silver")}
-                          >
-                            Silver
-                          </button>
-                        </>
-                      )}
-                      {showLabels && !isAssembledMode && device.parts.length > 5 && (
-                        <button
-                          type="button"
-                          className={showAllMobileLabels ? "gold" : "ghost"}
-                          style={{ flex: 1, minHeight: 44, fontSize: 12, padding: "4px 8px" }}
-                          onClick={() => setShowAllMobileLabels((v) => !v)}
-                        >
-                          {showAllMobileLabels ? "All Labels" : `Show All (${device.parts.length})`}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Row 3: Full-Width Explode Slider w/ 28px Thumb */}
+                {/* Row 5: Dual Sliders with 28px thumbs */}
+                <div style={{ display: "grid", gap: 8 }}>
                   <label
                     style={{
                       display: "grid",
                       gap: 4,
-                      fontSize: 12.5,
+                      fontSize: 12,
                       color: "#B9CDE6",
                       width: "100%",
                     }}
@@ -3034,94 +3336,69 @@ export default function ThreeDInspector({
                     />
                   </label>
 
-                  {/* Row 4: Reset View + Hide Controls */}
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                    <button
-                      type="button"
-                      className="ghost"
-                      style={{ minHeight: 44, fontSize: 12.5 }}
-                      onClick={() => resetAllFnRef.current?.()}
-                    >
-                      Reset View
-                    </button>
-                    <button
-                      type="button"
-                      className="ghost"
-                      style={{
-                        minHeight: 44,
-                        fontSize: 12.5,
-                        borderColor: "rgba(212, 175, 55, 0.45)",
-                        color: "#F3D778",
+                  <label
+                    style={{
+                      display: "grid",
+                      gap: 4,
+                      fontSize: 12,
+                      color: "#B9CDE6",
+                      width: "100%",
+                    }}
+                  >
+                    <span style={{ fontWeight: 700 }}>
+                      3D Zoom {zoomPercent}% <small style={{ color: "var(--muted)" }}>(Works in Page Scroll)</small>
+                    </span>
+                    <input
+                      type="range"
+                      className="vr-zoom-slider"
+                      style={{ width: "100%" }}
+                      min={40}
+                      max={220}
+                      value={zoomPercent}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setZoomPercent(val);
+                        zoomCameraToPercentRef.current?.(val);
                       }}
-                      onClick={() => setControlsCollapsed(true)}
-                    >
-                      ▼ Hide Controls
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
+                    />
+                  </label>
+                </div>
+
+                {/* Row 6: Finishes / CPU Profile / Mobile Labels / Hint Toggle */}
+                {(deviceId === "cpu" ||
+                  deviceId === "laptop" ||
+                  deviceId === "headphones" ||
+                  deviceId === "speakers" ||
+                  deviceId === "phone" ||
+                  (showLabels && !isAssembledMode && device.parts.length > 5) ||
+                  !showHint) && (
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                    <button
-                      type="button"
-                      className={isExploded ? "gold" : "primary"}
-                      style={{ minHeight: 36, fontSize: 12, padding: "6px 14px" }}
-                      onClick={() => setExplodeTarget(isExploded ? 0 : 1)}
-                    >
-                      {isExploded ? "🧩 Assemble Back Together" : "💥 Disassemble (Explode)"}
-                    </button>
-
-                    <button
-                      type="button"
-                      className={brokenMode ? "gold" : "ghost"}
-                      style={{
-                        minHeight: 36,
-                        fontSize: 12,
-                        fontWeight: 800,
-                        padding: "6px 12px",
-                        borderColor: brokenMode ? "#22C55E" : "rgba(255, 59, 92, 0.65)",
-                        color: brokenMode ? "#0B1018" : "#FF8FA3",
-                        background: brokenMode ? "#4ADE80" : "rgba(255, 34, 68, 0.14)",
-                      }}
-                      onClick={() => {
-                        const next = !brokenMode;
-                        setBrokenMode(next);
-                        if (next) {
-                          setExplodeTarget(0.8);
-                          emitXPToasts(recordBreakItTested(deviceId));
-                        }
-                      }}
-                    >
-                      {brokenMode ? "✅ Fix It — Restore Part" : `⚡ Break It: ${breakScenario.actionLabel}`}
-                    </button>
-
                     {deviceId === "cpu" && (
                       <>
                         <button
                           type="button"
                           className={powerProfile === "u-series" ? "success" : "ghost"}
-                          style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                          style={{ flex: 1, minHeight: 40, fontSize: 11.5, padding: "4px 8px" }}
                           onClick={() => setPowerProfile("u-series")}
                         >
-                          U-Series (15W Cool)
+                          U-Series (15W)
                         </button>
                         <button
                           type="button"
                           className={powerProfile === "h-series" ? "purple" : "ghost"}
-                          style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                          style={{ flex: 1, minHeight: 40, fontSize: 11.5, padding: "4px 8px" }}
                           onClick={() => setPowerProfile("h-series")}
                         >
-                          H/HX (Hot & Loud)
+                          H/HX (Hot)
                         </button>
                       </>
                     )}
-
                     {(deviceId === "laptop" || deviceId === "cpu" || deviceId === "headphones" || deviceId === "speakers" || deviceId === "phone") && (
                       <>
                         <button
                           type="button"
                           className={finish === "gold" ? "gold" : "ghost"}
-                          style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                          style={{ flex: 1, minHeight: 40, fontSize: 12, padding: "4px 8px" }}
                           onClick={() => setFinish("gold")}
                         >
                           Gold
@@ -3129,57 +3406,255 @@ export default function ThreeDInspector({
                         <button
                           type="button"
                           className={finish === "silver" ? "primary" : "ghost"}
-                          style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                          style={{ flex: 1, minHeight: 40, fontSize: 12, padding: "4px 8px" }}
                           onClick={() => setFinish("silver")}
                         >
                           Silver
                         </button>
                       </>
                     )}
-
-                    <button
-                      type="button"
-                      className={autoRotate ? "purple" : "ghost"}
-                      style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
-                      onClick={() => setAutoRotate((v) => !v)}
-                    >
-                      {autoRotate ? "Auto-Rotate: ON" : "Auto-Rotate: OFF"}
-                    </button>
-
-                    <button
-                      type="button"
-                      className={showLabels ? "primary" : "ghost"}
-                      style={{ minHeight: 36, fontSize: 12, fontWeight: 800, padding: "5px 12px" }}
-                      onClick={toggleShowLabels}
-                      aria-pressed={showLabels}
-                    >
-                      {showLabels ? "Labels: ON" : "Labels: OFF"}
-                    </button>
-
+                    {showLabels && !isAssembledMode && device.parts.length > 5 && (
+                      <button
+                        type="button"
+                        className={showAllMobileLabels ? "gold" : "ghost"}
+                        style={{ flex: 1, minHeight: 40, fontSize: 12, padding: "4px 8px" }}
+                        onClick={() => setShowAllMobileLabels((v) => !v)}
+                      >
+                        {showAllMobileLabels ? "All Labels" : `Show All (${device.parts.length})`}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="ghost"
-                      style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
-                      onClick={() => resetAllFnRef.current?.()}
+                      style={{ minHeight: 40, fontSize: 11.5, padding: "4px 10px" }}
+                      onClick={toggleHint}
+                      title="Show Controls Guide"
                     >
-                      Reset View
-                    </button>
-
-                    <button
-                      type="button"
-                      className="ghost"
-                      style={{
-                        minHeight: 34,
-                        padding: "4px 10px",
-                        fontSize: 11.5,
-                        borderColor: "rgba(212, 175, 55, 0.45)",
-                        color: "#F3D778",
-                      }}
-                      onClick={() => setControlsCollapsed(true)}
-                    >
-                      ▼ Hide Controls
+                      💡 Hint
                     </button>
                   </div>
+                )}
+              </>
+            ) : (
+              <>
+                {/* Desktop & Tablet: Permanent Visible Control Bar */}
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  <button
+                    type="button"
+                    className={isExploded ? "gold" : "primary"}
+                    style={{ minHeight: 36, fontSize: 12, padding: "6px 14px" }}
+                    onClick={() => setExplodeTarget(isExploded ? 0 : 1)}
+                  >
+                    {isExploded ? "🧩 Assemble Back Together" : "💥 Disassemble (Explode)"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={brokenMode ? "gold" : "ghost"}
+                    style={{
+                      minHeight: 36,
+                      fontSize: 12,
+                      fontWeight: 800,
+                      padding: "6px 12px",
+                      borderColor: brokenMode ? "#22C55E" : "rgba(255, 59, 92, 0.65)",
+                      color: brokenMode ? "#0B1018" : "#FF8FA3",
+                      background: brokenMode ? "#4ADE80" : "rgba(255, 34, 68, 0.14)",
+                    }}
+                    onClick={() => {
+                      const next = !brokenMode;
+                      setBrokenMode(next);
+                      if (next) {
+                        setExplodeTarget(0.8);
+                        emitXPToasts(recordBreakItTested(deviceId));
+                      }
+                    }}
+                  >
+                    {brokenMode ? "✅ Fix It — Restore Part" : `⚡ Break It: ${breakScenario.actionLabel}`}
+                  </button>
+
+                  {/* 3D Navigation Controls */}
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                    onClick={() => rotateCameraHorizontalRef.current?.(-Math.PI / 8)}
+                    title="Rotate Camera Left"
+                  >
+                    ↺ Rotate Left
+                  </button>
+
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                    onClick={() => rotateCameraHorizontalRef.current?.(Math.PI / 8)}
+                    title="Rotate Camera Right"
+                  >
+                    ↻ Rotate Right
+                  </button>
+
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                    onClick={() => zoomCameraFnRef.current?.(0.88)}
+                    title="Zoom Camera In"
+                  >
+                    + Zoom In
+                  </button>
+
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                    onClick={() => zoomCameraFnRef.current?.(1.14)}
+                    title="Zoom Camera Out"
+                  >
+                    - Zoom Out
+                  </button>
+
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                    onClick={() => resetAllFnRef.current?.()}
+                    title="Reset Camera & Explode View"
+                  >
+                    Reset View
+                  </button>
+
+                  <button
+                    type="button"
+                    className={isFullscreen ? "gold" : "ghost"}
+                    style={{ minHeight: 34, fontSize: 11.5, padding: "4px 10px" }}
+                    onClick={toggleFullscreen}
+                    title="Toggle Fullscreen 3D View"
+                  >
+                    {isFullscreen ? "🗗 Exit Fullscreen" : "⛶ Fullscreen 3D"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={zoomMode ? "primary" : "ghost"}
+                    style={{
+                      minHeight: 34,
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      padding: "4px 10px",
+                      borderColor: zoomMode ? "#00F0FF" : undefined,
+                      boxShadow: zoomMode ? "0 0 12px rgba(0,240,255,0.4)" : undefined,
+                    }}
+                    onClick={toggleZoomMode}
+                    title="Toggle Wheel Zoom Mode (when OFF, wheel scrolls webpage)"
+                  >
+                    {zoomMode ? "🔍 Zoom: ON" : "🔍 Zoom Mode"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={autoRotate ? "purple" : "ghost"}
+                    style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                    onClick={() => setAutoRotate((v) => !v)}
+                  >
+                    {autoRotate ? "Auto-Rotate: ON" : "Auto-Rotate: OFF"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={showLabels ? "primary" : "ghost"}
+                    style={{ minHeight: 36, fontSize: 12, fontWeight: 800, padding: "5px 12px" }}
+                    onClick={toggleShowLabels}
+                    aria-pressed={showLabels}
+                  >
+                    {showLabels ? "Labels: ON" : "Labels: OFF"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                    onClick={toggleHint}
+                    title="Show / Hide Trackpad Controls Guide"
+                  >
+                    💡 Hint
+                  </button>
+
+                  {deviceId === "cpu" && (
+                    <>
+                      <button
+                        type="button"
+                        className={powerProfile === "u-series" ? "success" : "ghost"}
+                        style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                        onClick={() => setPowerProfile("u-series")}
+                      >
+                        U-Series (15W Cool)
+                      </button>
+                      <button
+                        type="button"
+                        className={powerProfile === "h-series" ? "purple" : "ghost"}
+                        style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                        onClick={() => setPowerProfile("h-series")}
+                      >
+                        H/HX (Hot & Loud)
+                      </button>
+                    </>
+                  )}
+
+                  {(deviceId === "laptop" || deviceId === "cpu" || deviceId === "headphones" || deviceId === "speakers" || deviceId === "phone") && (
+                    <>
+                      <button
+                        type="button"
+                        className={finish === "gold" ? "gold" : "ghost"}
+                        style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                        onClick={() => setFinish("gold")}
+                      >
+                        Gold
+                      </button>
+                      <button
+                        type="button"
+                        className={finish === "silver" ? "primary" : "ghost"}
+                        style={{ minHeight: 34, fontSize: 11.5, padding: "4px 9px" }}
+                        onClick={() => setFinish("silver")}
+                      >
+                        Silver
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Row 2: Dual Sliders Responsive Grid */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 16,
+                    alignItems: "center",
+                    marginTop: 4,
+                  }}
+                >
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      fontSize: 12.5,
+                      color: "#B9CDE6",
+                      minHeight: 34,
+                    }}
+                  >
+                    <span style={{ whiteSpace: "nowrap", fontWeight: 700, minWidth: 90 }}>
+                      Explode {Math.round(explodeTarget * 100)}%
+                    </span>
+                    <input
+                      type="range"
+                      className="vr-explode-slider"
+                      style={{ flex: 1 }}
+                      min={0}
+                      max={100}
+                      value={Math.round(explodeTarget * 100)}
+                      onChange={(e) => setExplodeTarget(Number(e.target.value) / 100)}
+                    />
+                  </label>
 
                   <label
                     style={{
@@ -3191,22 +3666,30 @@ export default function ThreeDInspector({
                       minHeight: 34,
                     }}
                   >
-                    <span style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
-                      Explode {Math.round(explodeTarget * 100)}%
+                    <span style={{ whiteSpace: "nowrap", fontWeight: 700, minWidth: 100 }}>
+                      3D Zoom {zoomPercent}%
                     </span>
                     <input
                       type="range"
-                      className="vr-explode-slider"
-                      min={0}
-                      max={100}
-                      value={Math.round(explodeTarget * 100)}
-                      onChange={(e) => setExplodeTarget(Number(e.target.value) / 100)}
+                      className="vr-zoom-slider"
+                      style={{ flex: 1 }}
+                      min={40}
+                      max={220}
+                      value={zoomPercent}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setZoomPercent(val);
+                        zoomCameraToPercentRef.current?.(val);
+                      }}
                     />
+                    <small style={{ color: "var(--muted)", whiteSpace: "nowrap", fontSize: 11 }}>
+                      (Page scroll safe)
+                    </small>
                   </label>
-                </>
-              )}
-            </div>
-          )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Desktop Side Panel (>=768px) */}

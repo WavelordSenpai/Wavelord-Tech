@@ -6,20 +6,26 @@ export default function Landing({
   onOpenLibrary,
   onTogether,
   onOpenLaptopBuyer,
+  onOpenNiniteSetup,
+  onOpenRealGems,
   onEnterVR,
   onOpen3DDevice,
   onOpenAchievements,
   onOpenScamDetector,
+  onOpenHowAppsWork,
   onOpenPhotoCheck,
 }: {
   onStart: () => void;
   onOpenLibrary?: () => void;
   onTogether?: () => void;
   onOpenLaptopBuyer?: () => void;
+  onOpenNiniteSetup?: () => void;
+  onOpenRealGems?: () => void;
   onEnterVR?: () => void;
   onOpen3DDevice?: (id: Device3DId) => void;
   onOpenAchievements?: () => void;
   onOpenScamDetector?: () => void;
+  onOpenHowAppsWork?: () => void;
   onOpenPhotoCheck?: () => void;
 }) {
   const stats = [
@@ -34,6 +40,16 @@ export default function Landing({
       title: "8-Step PC Health Suite",
       desc: "Guided diagnostics from specs & SMART drive health to startup bloat, battery wear, and printable reports.",
       badge: "Windows 10 / 11",
+    },
+    {
+      title: "1-Click Ninite Setup",
+      desc: "Set up a fresh Windows laptop with browsers, VLC, 7-Zip, LibreOffice, and dev tools in 1 click — zero toolbars or junk.",
+      badge: "Windows Setup",
+    },
+    {
+      title: "28 Real Gems Directory",
+      desc: "Free websites pros use daily for design, PDFs, trading, touch typing, security checks, and speed testing.",
+      badge: "28 Secret Sites",
     },
     {
       title: "Multi-Device Fix Library",
@@ -186,6 +202,44 @@ export default function Landing({
               🛡️ Laptop Buyer Guide
             </button>
           )}
+          {onOpenNiniteSetup && (
+            <button
+              type="button"
+              className="primary"
+              onClick={onOpenNiniteSetup}
+              style={{
+                minHeight: 52,
+                padding: "0 22px",
+                fontSize: 15,
+                background: "linear-gradient(135deg, #00F0FF 0%, #7B2CFF 60%, #FF007A 100%)",
+                color: "#FFFFFF",
+                fontWeight: 700,
+                border: "none",
+                boxShadow: "0 4px 20px rgba(0,240,255,0.35)",
+              }}
+            >
+              ⚡ Set Up New Laptop (Ninite 1-Click)
+            </button>
+          )}
+          {onOpenRealGems && (
+            <button
+              type="button"
+              className="primary"
+              onClick={onOpenRealGems}
+              style={{
+                minHeight: 52,
+                padding: "0 22px",
+                fontSize: 15,
+                background: "linear-gradient(135deg, #00F0FF 0%, #7B2CFF 55%, #FF2D95 100%)",
+                color: "#FFFFFF",
+                fontWeight: 700,
+                border: "none",
+                boxShadow: "0 4px 20px rgba(123,44,255,0.35)",
+              }}
+            >
+              💎 Real Gems (28 Free Websites)
+            </button>
+          )}
           {onOpenPhotoCheck && (
             <button
               type="button"
@@ -204,6 +258,16 @@ export default function Landing({
               style={{ minHeight: 52, padding: "0 22px", fontSize: 15 }}
             >
               🚨 Scam Detector
+            </button>
+          )}
+          {onOpenHowAppsWork && (
+            <button
+              type="button"
+              className="ghost"
+              onClick={onOpenHowAppsWork}
+              style={{ minHeight: 52, padding: "0 22px", fontSize: 15, borderColor: "rgba(0,240,255,0.45)", color: "#E8F6FF" }}
+            >
+              🔍 How Apps Work
             </button>
           )}
           {onOpenAchievements && (

@@ -16,23 +16,6 @@ export interface PhotoCheckHistoryItem {
   summary: string;
 }
 
-export interface XPState {
-  firstDeviceOpenedAwarded: boolean;
-  firstBreakItAwarded: boolean;
-  firstPhotoCheckAwarded: boolean;
-  allExplodedBonusAwarded: boolean;
-  masterBuilderBonusAwarded: boolean;
-  exploredDevices: string[];
-  exploded100Devices: string[];
-  /** deviceId -> levels visited */
-  levelsVisited: Record<string, Level[]>;
-  /** deviceId values where Break It was tested */
-  breakItTested: string[];
-  /** IDs of photo checks completed */
-  photoChecks: PhotoCheckHistoryItem[];
-  scamChecksCount: number;
-}
-
 export interface BadgeDef {
   id: string;
   name: string;
@@ -50,7 +33,32 @@ export const XP_RULES = {
   perBreakItTest: 150,
   firstPhotoCheck: 200,
   masterBuilder: 500,
+  niniteOpened: 50,
+  niniteListCopied: 100,
+  realGemsOpened: 50,
+  perRealGemOpened: 10,
 } as const;
+
+export interface XPState {
+  firstDeviceOpenedAwarded: boolean;
+  firstBreakItAwarded: boolean;
+  firstPhotoCheckAwarded: boolean;
+  allExplodedBonusAwarded: boolean;
+  masterBuilderBonusAwarded: boolean;
+  niniteOpenedAwarded?: boolean;
+  niniteListCopiedAwarded?: boolean;
+  realGemsOpenedAwarded?: boolean;
+  realGemsVisitedUrls?: string[];
+  exploredDevices: string[];
+  exploded100Devices: string[];
+  /** deviceId -> levels visited */
+  levelsVisited: Record<string, Level[]>;
+  /** deviceId values where Break It was tested */
+  breakItTested: string[];
+  /** IDs of photo checks completed */
+  photoChecks: PhotoCheckHistoryItem[];
+  scamChecksCount: number;
+}
 
 const DEFAULT_STATE: XPState = {
   firstDeviceOpenedAwarded: false,
@@ -58,6 +66,10 @@ const DEFAULT_STATE: XPState = {
   firstPhotoCheckAwarded: false,
   allExplodedBonusAwarded: false,
   masterBuilderBonusAwarded: false,
+  niniteOpenedAwarded: false,
+  niniteListCopiedAwarded: false,
+  realGemsOpenedAwarded: false,
+  realGemsVisitedUrls: [],
   exploredDevices: [],
   exploded100Devices: [],
   levelsVisited: {},
@@ -80,6 +92,7 @@ export function loadXPState(): XPState {
       levelsVisited: parsed.levelsVisited && typeof parsed.levelsVisited === "object" ? parsed.levelsVisited : {},
       breakItTested: Array.isArray(parsed.breakItTested) ? parsed.breakItTested : [],
       photoChecks: Array.isArray(parsed.photoChecks) ? parsed.photoChecks.slice(0, 20) : [],
+      realGemsVisitedUrls: Array.isArray(parsed.realGemsVisitedUrls) ? parsed.realGemsVisitedUrls : [],
     };
   } catch {
     return { ...DEFAULT_STATE };
@@ -121,6 +134,10 @@ export function calculateTotalXP(state: XPState): number {
   if (state.allExplodedBonusAwarded) xp += XP_RULES.all17Exploded;
   xp += state.breakItTested.length * XP_RULES.perBreakItTest;
   if (state.firstPhotoCheckAwarded) xp += XP_RULES.firstPhotoCheck;
+  if (state.niniteOpenedAwarded) xp += XP_RULES.niniteOpened;
+  if (state.niniteListCopiedAwarded) xp += XP_RULES.niniteListCopied;
+  if (state.realGemsOpenedAwarded) xp += XP_RULES.realGemsOpened;
+  xp += Math.min(28, (state.realGemsVisitedUrls || []).length) * XP_RULES.perRealGemOpened;
   if (state.masterBuilderBonusAwarded) xp += XP_RULES.masterBuilder;
   return xp;
 }
@@ -202,6 +219,22 @@ export function getBadges(state: XPState): BadgeDef[] {
       desc: "Explode all 17 devices AND test Break It on all 17.",
       unlocked: masterUnlocked,
       progress: `${exploded}/${TOTAL_DEVICES_COUNT} Exploded • ${broken}/${TOTAL_DEVICES_COUNT} Tested`,
+    },
+    {
+      id: "ninite-expert",
+      name: "1-Click Setup Pro",
+      icon: "⚡",
+      desc: "Open Ninite Setup & copy your custom laptop pack.",
+      unlocked: !!state.niniteListCopiedAwarded,
+      progress: state.niniteListCopiedAwarded ? "1 / 1" : state.niniteOpenedAwarded ? "Pack Opened" : "0 / 1",
+    },
+    {
+      id: "gem-hunter",
+      name: "Real Gems Explorer",
+      icon: "💎",
+      desc: "Explore 10+ secret websites from Real Gems.",
+      unlocked: (state.realGemsVisitedUrls?.length || 0) >= 10,
+      progress: `${Math.min(28, state.realGemsVisitedUrls?.length || 0)} / 28 Gems`,
     },
   ];
 }
@@ -302,6 +335,50 @@ export function recordScamCheck(): void {
   const state = loadXPState();
   state.scamChecksCount = (state.scamChecksCount || 0) + 1;
   saveXPState(state);
+}
+
+export function recordNiniteOpened(): string[] {
+  const state = loadXPState();
+  if (state.niniteOpenedAwarded) return [];
+  state.niniteOpenedAwarded = true;
+  const messages = [`+${XP_RULES.niniteOpened} XP — Ninite Setup Pack Discovered!`];
+  saveXPState(state);
+  return messages;
+}
+
+export function recordNiniteListCopied(): string[] {
+  const state = loadXPState();
+  if (state.niniteListCopiedAwarded) return [];
+  state.niniteListCopiedAwarded = true;
+  const messages = [
+    `+${XP_RULES.niniteListCopied} XP — Ninite Custom Pack Copied!`,
+    "Badge Unlocked: 1-Click Setup Pro!",
+  ];
+  saveXPState(state);
+  return messages;
+}
+
+export function recordRealGemsOpened(): string[] {
+  const state = loadXPState();
+  if (state.realGemsOpenedAwarded) return [];
+  state.realGemsOpenedAwarded = true;
+  const messages = [`+${XP_RULES.realGemsOpened} XP — Real Gems Unlocked!`];
+  saveXPState(state);
+  return messages;
+}
+
+export function recordRealGemWebsiteOpened(gemId: string, gemName: string): string[] {
+  const state = loadXPState();
+  const list = Array.isArray(state.realGemsVisitedUrls) ? state.realGemsVisitedUrls : [];
+  if (list.includes(gemId) || list.length >= 28) return [];
+  const next = [...list, gemId];
+  state.realGemsVisitedUrls = next;
+  const messages = [`+${XP_RULES.perRealGemOpened} XP — Opened ${gemName} (${next.length}/28)`];
+  if (next.length === 10) {
+    messages.push("Badge Unlocked: Real Gems Explorer!");
+  }
+  saveXPState(state);
+  return messages;
 }
 
 export function getDevicesExploredCount(state: XPState): number {
